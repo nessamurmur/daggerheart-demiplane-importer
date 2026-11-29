@@ -15,7 +15,7 @@ A PR is merge-eligible only when all of these hold for its current head SHA: the
 
 When a PR spans classes, the strictest applies. Say which class you chose in the Verification section.
 
-E4 is separate from the class. It is required only on a release candidate: a pull request that bumps `version` in `module.json` and `package.json` together. Class R, a change to import behaviour, and a change to a mirror in `tests/helpers.ts` do not require E4 unless that pull request is a release candidate. Every class requires the `formal-verification` job, which is part of E1. Policy date: 25 November 2026 (`CONTRIBUTING.md`).
+E4 is separate from the class. It is required only on a release candidate: a pull request that bumps `version` in `module.json` and `package.json` together. Class R, a change to import behaviour, and a change to a mirror in `tests/helpers.ts` do not require E4 unless that pull request is a release candidate. Every class requires the `formal-verification` job, which is part of E1.
 
 ## 2. The evidence items
 

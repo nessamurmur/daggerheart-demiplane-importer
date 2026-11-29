@@ -21,17 +21,17 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 ## Ready to merge
 
-NJ, 25 November 2026. The ship bot and human reviewers use this list.
-
-On that date the repository allows squash, merge-commit, and rebase merges. The branch ruleset named Required Checks is disabled, and its required-check list is empty. The ship bot applies the items below.
-
 - **Required checks.** On the pull request head, the jobs `ci` and `formal-verification` are green. `ci` is the job in `.github/workflows/ci.yml`. It runs on every pull request and on every push to `main`, and it runs typecheck, tests, the package-readiness lint, and the build. `formal-verification` is the job in `.github/workflows/formal-verification.yml`. It runs `pnpm verify` on every pull request into `main` and on every push to `main`. Live Foundry end-to-end verification runs only on a release candidate. A release candidate is a pull request that bumps the version. Every critical issue that live run finds is fixed before merge.
 
 - **Required evidence.** The description says what was verified and how, following `docs/review/evidence-contract.md`. A release candidate also includes its end-to-end results, the `## Live evidence` block. A UI change includes screenshots, and those screenshots contain no sample PDFs, world JSON, rules text, or Foundry licence data. Character names may show in a live-run screenshot.
 
 - **Pull request and commit format.** The title is `NES-<n>: <summary>`. The squash commit message is that title plus ` (#<PR>)`.
 
+  Docs-only pull requests on a `docs/<slug>` branch skip the ticket title.
+
 - **Ticket link.** The pull request links its NES ticket through the branch name `nessajane/nes-<n>-...`, a link in the body, or both.
+
+  Docs-only pull requests on a `docs/<slug>` branch skip the ticket title and link.
 
 - **History.** Squash-merge, so `main` stays a straight line of commits. Bring the branch up to date with `main` before merging.
 

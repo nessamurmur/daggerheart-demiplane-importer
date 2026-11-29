@@ -19,11 +19,13 @@ Foundry VTT module that imports Demiplane PDF character sheets into Foundryborne
 
 ## Scope
 
-NJ initiates features. Do not add features nobody asked for. Fixes to known defects are fine.
+Don't add features I didn't ask for. Fixes to known defects are fine.
 
 ## Review
 
 Verdicts are a `COMMENT` review from either the repository owner's account (`nessamurmur`) or `cursor[bot]`. Both count. `nessamurmur` also authors the pull requests, so GitHub will not accept `APPROVE` or `REQUEST_CHANGES` from that account. The reviewer posts one marker comment `<!-- dpi-review:v1 ... -->` with `verdict` and `head_sha`, and exactly one `review:*` label. That marker and label are what the merge rule reads. Follow `docs/review/reviewer.md`.
+
+GitHub does not enforce [Ready to merge](CONTRIBUTING.md#ready-to-merge). The branch ruleset named Required Checks is disabled, its required-check list is empty, and the repository allows squash, merge-commit, and rebase merges. Whoever merges, agent or human reviewer, checks every item on that list before merging.
 
 ## Live Foundry on a cloud agent
 
