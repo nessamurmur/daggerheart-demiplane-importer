@@ -21,9 +21,7 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 ## Ready to merge
 
-NJ, 25 November 2026. The ship bot and human reviewers use this list.
-
-On that date the repository allows squash, merge-commit, and rebase merges. The branch ruleset named Required Checks is disabled, and its required-check list is empty. The ship bot applies the items below.
+A pull request is ready to merge when it meets every item below.
 
 - **Required checks.** On the pull request head, the jobs `ci` and `formal-verification` are green. `ci` is the job in `.github/workflows/ci.yml`. It runs on every pull request and on every push to `main`, and it runs typecheck, tests, the package-readiness lint, and the build. `formal-verification` is the job in `.github/workflows/formal-verification.yml`. It runs `pnpm verify` on every pull request into `main` and on every push to `main`. Live Foundry end-to-end verification runs only on a release candidate. A release candidate is a pull request that bumps the version. Every critical issue that live run finds is fixed before merge.
 
