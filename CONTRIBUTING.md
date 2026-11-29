@@ -29,7 +29,7 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 - **Ticket link.** The pull request links its NES ticket through the branch name `nessajane/nes-<n>-...`, a link in the body, or both.
 
-Docs-only pull requests on a `docs/<slug>` branch skip the ticket title and link.
+  Docs-only pull requests on a `docs/<slug>` branch skip the ticket title and link.
 
 - **History.** Squash-merge, so `main` stays a straight line of commits. Bring the branch up to date with `main` before merging.
 

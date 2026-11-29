@@ -74,7 +74,7 @@ Check only what the diff touches. The ones that matter most here:
 
 ### Lens 4: scope and process
 
-- The PR matches its stated Why and Scope; no drive-by refactors. Commits are small and single-purpose. The pull request title is `NES-<n>: <summary>`, and the squash commit message is that title plus ` (#<PR>)` (`CONTRIBUTING.md`).
+- The PR matches its stated Why and Scope; no drive-by refactors. Commits are small and single-purpose. The pull request title is `NES-<n>: <summary>`, and the squash commit message is that title plus ` (#<PR>)` (`CONTRIBUTING.md`). Docs-only pull requests on a `docs/<slug>` branch skip the ticket title (`CONTRIBUTING.md`).
 - PR body follows `.github/pull_request_template.md` (Why, What changed, Scope, Tradeoffs, Blast Radius, Verification). A missing section is `NEEDS_EVIDENCE`.
 - Product scope: NJ initiates features. A feature PR with no linked request from NJ (issue, Linear id, or a line in the PR body saying NJ asked) is `NEEDS_HUMAN`.
 - Private data: no sample PDFs, world JSON, Foundry license data, or pasted rules text anywhere in the diff, test fixtures, or evidence text. Live screenshots attached to the PR may show character names. That does not allow committing the PDFs or the saved world. Fixtures use synthetic names ("Fixture Class").
