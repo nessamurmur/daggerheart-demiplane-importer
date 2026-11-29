@@ -27,6 +27,8 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 - **Pull request and commit format.** The title is `NES-<n>: <summary>`. The squash commit message is that title plus ` (#<PR>)`.
 
+  Docs-only pull requests on a `docs/<slug>` branch skip the ticket title.
+
 - **Ticket link.** The pull request links its NES ticket through the branch name `nessajane/nes-<n>-...`, a link in the body, or both.
 
   Docs-only pull requests on a `docs/<slug>` branch skip the ticket title and link.
