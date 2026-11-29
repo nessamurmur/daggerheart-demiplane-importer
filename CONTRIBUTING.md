@@ -21,8 +21,6 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 ## Ready to merge
 
-A pull request is ready to merge when it meets every item below.
-
 - **Required checks.** On the pull request head, the jobs `ci` and `formal-verification` are green. `ci` is the job in `.github/workflows/ci.yml`. It runs on every pull request and on every push to `main`, and it runs typecheck, tests, the package-readiness lint, and the build. `formal-verification` is the job in `.github/workflows/formal-verification.yml`. It runs `pnpm verify` on every pull request into `main` and on every push to `main`. Live Foundry end-to-end verification runs only on a release candidate. A release candidate is a pull request that bumps the version. Every critical issue that live run finds is fixed before merge.
 
 - **Required evidence.** The description says what was verified and how, following `docs/review/evidence-contract.md`. A release candidate also includes its end-to-end results, the `## Live evidence` block. A UI change includes screenshots, and those screenshots contain no sample PDFs, world JSON, rules text, or Foundry licence data. Character names may show in a live-run screenshot.

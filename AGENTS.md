@@ -19,7 +19,7 @@ Foundry VTT module that imports Demiplane PDF character sheets into Foundryborne
 
 ## Scope
 
-Do not add features nobody asked for. Fixes to known defects are fine.
+Don't add features I didn't ask for. Fixes to known defects are fine.
 
 ## Review
 
