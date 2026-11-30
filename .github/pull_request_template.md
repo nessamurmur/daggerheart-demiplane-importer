@@ -33,7 +33,7 @@
 
 ## Requested by
 
-<!-- Link or sentence showing NJ asked for this. Not needed for a fix to a known defect. -->
+<!-- A sentence showing the feature was requested. No ticket ID and no tracker link. Not needed for a fix to a known defect. -->
 
 ## Private data
 
