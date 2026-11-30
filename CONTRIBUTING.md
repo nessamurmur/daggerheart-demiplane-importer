@@ -25,13 +25,11 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 - **Required evidence.** The description says what was verified and how, following `docs/review/evidence-contract.md`. A release candidate also includes its end-to-end results, the `## Live evidence` block. A UI change includes screenshots, and those screenshots contain no sample PDFs, world JSON, rules text, or Foundry licence data. Character names may show in a live-run screenshot.
 
-- **Pull request and commit format.** The title is `NES-<n>: <summary>`. The squash commit message is that title plus ` (#<PR>)`.
+- **Pull request and commit format.** Titles, descriptions, and commits carry no ticket ID. The squash commit message is the pull request title plus ` (#<PR>)`.
 
-  Docs-only pull requests on a `docs/<slug>` branch skip the ticket title.
+- **Ticket link.** The branch name is `nes-<n>-short-slug`. Linear's GitHub integration links the pull request from that branch name.
 
-- **Ticket link.** The pull request links its NES ticket through the branch name `nessajane/nes-<n>-...`, a link in the body, or both.
-
-  Docs-only pull requests on a `docs/<slug>` branch skip the ticket title and link.
+  Docs-only pull requests on a `docs/<slug>` branch need no ticket.
 
 - **History.** Squash-merge, so `main` stays a straight line of commits. Bring the branch up to date with `main` before merging.
 
