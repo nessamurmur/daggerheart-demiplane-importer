@@ -52,7 +52,7 @@ Every critical issue the live run finds is fixed before merge. If you cannot run
 `Why`, `What changed`, `Scope`, `Tradeoffs` (what you rejected and why), `Blast Radius` (who and what can break, with the one fact the safety rests on), `Verification` (the items above). Also:
 
 - `User-facing strings`: list each added or changed UI label, notification, README sentence, or error message (or "none"). This keeps authorship decisions for the Foundry AI policy visible.
-- `Requested by`: link or sentence showing NJ asked for the feature (not needed for a fix to a known defect).
+- `Requested by`: a sentence showing the feature was requested, with no ticket ID and no tracker link (not needed for a fix to a known defect).
 - `Private data`: no sample PDFs, world JSON, rules text, or Foundry licence data in the PR or in git. Live screenshots are GitHub user-attachments; character names in those images are visible on the PR.
 
 ## 4. Example Verification section (shape only)
