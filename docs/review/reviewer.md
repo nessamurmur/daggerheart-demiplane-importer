@@ -74,7 +74,8 @@ Check only what the diff touches. The ones that matter most here:
 
 ### Lens 4: scope and process
 
-- The PR matches its stated Why and Scope; no drive-by refactors. Commits are small and single-purpose. Titles, descriptions, and commits carry no ticket ID. The branch name is `nes-<n>-short-slug`. Linear's GitHub integration links the pull request from that branch name. The squash commit message is the pull request title plus ` (#<PR>)` (`CONTRIBUTING.md`). Docs-only pull requests on a `docs/<slug>` branch need no ticket (`CONTRIBUTING.md`).
+- The PR matches its stated Why and Scope; no drive-by refactors. Commits are small and single-purpose.
+- Titles, descriptions, and commits carry no ticket ID. The branch name is `nes-<n>-short-slug` (`CONTRIBUTING.md`). Linear's GitHub integration links the pull request from that branch name. The squash commit message is the pull request title plus ` (#<PR>)` (`CONTRIBUTING.md`). Docs-only pull requests on a `docs/<slug>` branch need no ticket (`CONTRIBUTING.md`).
 - PR body follows `.github/pull_request_template.md` (Why, What changed, Scope, Tradeoffs, Blast Radius, Verification). A missing section is `NEEDS_EVIDENCE`.
 - Private data: no sample PDFs, world JSON, Foundry license data, or pasted rules text anywhere in the diff, test fixtures, or evidence text. Live screenshots attached to the PR may show character names. That does not allow committing the PDFs or the saved world. Fixtures use synthetic names ("Fixture Class").
 - Docs: a user-visible behavior change updates README in the same PR; a verified-version change updates `module.json` `compatibility.verified` only if the live run was on that build.

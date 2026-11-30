@@ -27,7 +27,7 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 - **Pull request and commit format.** Titles, descriptions, and commits carry no ticket ID. The squash commit message is the pull request title plus ` (#<PR>)`.
 
-- **Ticket link.** The branch name is `nes-<n>-short-slug`. Linear's GitHub integration links the pull request from that branch name.
+- **Ticket link.** The branch name is `nes-<n>-short-slug`, where `<n>` is the ticket number. Linear's GitHub integration links the pull request from that branch name.
 
   Docs-only pull requests on a `docs/<slug>` branch need no ticket.
 
