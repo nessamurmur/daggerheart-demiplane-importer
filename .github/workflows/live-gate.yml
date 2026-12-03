@@ -1,10 +1,7 @@
 # A release candidate bumps version in module.json and package.json together.
 # This job detects it by comparing module.json with the pull request base.
 # live-foundry runs only when that comparison reports release-candidate: true.
-# On GitHub's ubuntu-latest runner that job fails until the repository Actions
-# secrets FOUNDRY_LICENSE_KEY and FOUNDRY_R2_TOKEN are both set.
-# scripts/live-fixture-gate.sh can also run in the Cursor cloud environment,
-# where both secrets already exist. The runner stays ubuntu-latest.
+# The GitHub runner behaviour is in docs/review/cloud-foundry.md under Secrets.
 # ci and formal-verification stay the required checks. This job is not one of them.
 name: Live gate
 

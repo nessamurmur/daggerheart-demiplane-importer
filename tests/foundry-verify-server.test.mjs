@@ -47,6 +47,8 @@ test("up names every missing Runtime Secret and does not print a secret value", 
   assert.notEqual(result.status, 0);
   assert.match(output, /FoundryVTT-Node-14.370.zip/);
   assert.match(output, /Missing Runtime Secret FOUNDRY_LICENSE_KEY\./);
+  assert.match(output, /The Foundry secrets are FOUNDRY_LICENSE_KEY and FOUNDRY_R2_TOKEN\. See docs\/review\/cloud-foundry\.md\./);
+  assert.doesNotMatch(output, /only Foundry secret/);
   assert.equal(fs.existsSync(path.join(root, ".claude/skills/verify-foundry-importer/scripts/fvtt.sh")), true);
   assert.doesNotMatch(output, /The verify skill is not in this checkout/);
   assert.doesNotMatch(output, /FOUNDRY_USERNAME/);
@@ -69,7 +71,19 @@ test("down and status are safe when nothing is running", () => {
 
 test("docs point agents at the server hook and the same secret names", () => {
   const guide = fs.readFileSync(path.join(root, "docs/review/cloud-foundry.md"), "utf8");
+  const script = fs.readFileSync(server, "utf8");
+  const secretLine = "The Foundry secrets are FOUNDRY_LICENSE_KEY and FOUNDRY_R2_TOKEN. See docs/review/cloud-foundry.md.";
+  const runnerLine = "job `live-foundry` fails until both are repository Actions secrets";
+  assert.equal(script.includes(secretLine), true);
+  assert.doesNotMatch(script, /only Foundry secret/);
   assert.match(guide, /FOUNDRY_LICENSE_KEY/);
+  assert.match(guide, /FOUNDRY_R2_TOKEN/);
+  assert.equal(guide.split(runnerLine).length - 1, 1);
+  for (const file of ["AGENTS.md", ".claude/skills/verify-foundry-importer/SKILL.md", "docs/review/evidence-contract.md"]) {
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    assert.equal(text.includes(runnerLine), false, file);
+    assert.match(text, /docs\/review\/cloud-foundry\.md/);
+  }
   assert.match(guide, /FoundryVTT-Node-14.370.zip/);
   assert.match(guide, /foundry-cache-fetch.sh/);
   assert.doesNotMatch(guide, /FOUNDRY_USERNAME/);
