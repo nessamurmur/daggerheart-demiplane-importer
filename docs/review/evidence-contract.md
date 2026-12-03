@@ -31,6 +31,8 @@ On a release candidate, use `.claude/skills/verify-foundry-importer` from this r
 
 Read `journeys.json` in that skill and run the suite (`scripts/suite.mjs`): every entry with status `proven` and kind `open` or `import`. Those are `open-importer`, `druid`, `ex_ampleton`, `luph`, `luph-levelup-manual`, and `raelyn`. `druid-stats-preserve` is an alias of `druid`, not a separate run. Recipe journeys (`oliver`, and the other `kind: "recipe"` entries) are not the suite; run one only when the change is about that recipe. Also run a new or changed journey when none of the proven journeys exercise the change through the UI path (sidebar button, wizard tabs, Create).
 
+`.github/workflows/live-gate.yml` compares `module.json` `version` on the pull request head with the base. It prints `release-candidate: true` or `release-candidate: false`. When the value is true, job `live-foundry` runs only `fixture-import` and `fixture-blocked`. Those journeys generate a PDF at run time and do not read `~/Downloads`. They are not part of the six-journey suite above. The job is not a required check.
+
 Paste a `## Live evidence` section into the PR description, produced by `scripts/render-evidence.mjs` in that skill. The block contains:
 
 - Head SHA, Foundry build, Foundryborne version, module version (from `module.json`), and run id. No home directory path.

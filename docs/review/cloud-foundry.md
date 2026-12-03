@@ -23,6 +23,8 @@ scripts/foundry-verify-server.sh down
 
 Proven journeys: `open-importer`, `druid`, `ex_ampleton`, `luph`, `luph-levelup-manual`, `raelyn`. Import journeys need `druid.pdf`, `ex_ampleton.pdf`, `luph.pdf`, and `raelyn.pdf` in `~/Downloads`. `luph-levelup-manual` uses `luph.pdf`.
 
+`scripts/live-fixture-gate.sh` runs only `fixture-import` and `fixture-blocked`. It generates the PDF and does not need those four files. `.github/workflows/live-gate.yml` runs that script when `module.json` `version` on the pull request head differs from the base.
+
 ## Evidence directory
 
 `EVIDENCE` is `~/foundry-verify/evidence/<run-id>/` (no dot-directory in the path). `up` writes `run.json`:
