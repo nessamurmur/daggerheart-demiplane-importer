@@ -23,6 +23,8 @@ scripts/foundry-verify-server.sh down
 
 Proven journeys: `open-importer`, `druid`, `ex_ampleton`, `luph`, `luph-levelup-manual`, `raelyn`. Import journeys need `druid.pdf`, `ex_ampleton.pdf`, `luph.pdf`, and `raelyn.pdf` in `~/Downloads`. `luph-levelup-manual` uses `luph.pdf`.
 
+`scripts/live-fixture-gate.sh` runs only `fixture-import` and `fixture-blocked`. It generates the PDF and does not need those four files. A release candidate bumps `version` in `module.json` and `package.json` together. `.github/workflows/live-gate.yml` detects that by comparing `module.json` `version` on the pull request head with the base. The GitHub runner behaviour is in [Secrets](#secrets).
+
 ## Evidence directory
 
 `EVIDENCE` is `~/foundry-verify/evidence/<run-id>/` (no dot-directory in the path). `up` writes `run.json`:
@@ -41,15 +43,15 @@ Foundry is **14.370**. `module.json` `compatibility.verified` is **14.367**. Say
 
 ## Secrets
 
-The only Foundry secret is `FOUNDRY_LICENSE_KEY`. It signs the server. It does not download Foundry. There is no foundryvtt.com username or password.
+The Foundry secrets are `FOUNDRY_LICENSE_KEY` and `FOUNDRY_R2_TOKEN`. `FOUNDRY_LICENSE_KEY` signs the server. It does not download Foundry. `FOUNDRY_R2_TOKEN` fetches the Foundry archive for the live gate. There is no foundryvtt.com username or password. Do not print either value. On GitHub's `ubuntu-latest` runner, job `live-foundry` fails until both are repository Actions secrets. The same two journeys can be run with `scripts/live-fixture-gate.sh` in this repository's Cursor cloud environment, where both secrets already exist. The runner stays `ubuntu-latest`.
 
-Add it as a **Runtime Secret**, not a Build Secret. Build Secrets are only present while the image builds. `up` runs later, in the agent. Runtime Secrets are injected there and redacted from transcripts.
+Add both as **Runtime Secrets**, not Build Secrets. Build Secrets are only present while the image builds. `up` runs later, in the agent. Runtime Secrets are injected there and redacted from transcripts.
 
-Cursor dashboard → Cloud Agents → Secrets (My Secrets). Apply it to `nessamurmur/daggerheart-demiplane-importer`. `FOUNDRY_LICENSE_KEY` is already set.
+Cursor dashboard → Cloud Agents → Secrets (My Secrets). Apply them to `nessamurmur/daggerheart-demiplane-importer`. `FOUNDRY_LICENSE_KEY` and `FOUNDRY_R2_TOKEN` are already set in this repository's Cursor cloud environment.
 
 Optional Runtime Secret `DEMIPLANE_SAMPLES_URL`: an `https` zip whose members include the four suite PDFs by those file names. Otherwise copy the PDFs into `~/Downloads`.
 
-`up` exits before it starts Foundry if the cache archive or `FOUNDRY_LICENSE_KEY` is missing, and the message names which one. It does not print the key.
+`up` exits before it starts Foundry if the cache archive or `FOUNDRY_LICENSE_KEY` is missing, and the message names which one. It does not print the key or the token. The GitHub runner behaviour is in the first paragraph of this section.
 
 ## Foundry archive
 
@@ -80,7 +82,7 @@ The signed licence is bound to the machine. A snapshot from another hostname wil
 
 This agent's environment is dashboard-managed: it does not read `.cursor/environment.json` until that file is selected as the environment's configuration. After this change is on the branch the environment builds:
 
-1. `FOUNDRY_LICENSE_KEY` is the only Foundry secret. It is already a Runtime Secret. Do not add a foundryvtt.com username or password.
+1. `FOUNDRY_LICENSE_KEY` and `FOUNDRY_R2_TOKEN` are already Runtime Secrets in this environment. Do not add a foundryvtt.com username or password. The GitHub runner behaviour is in [Secrets](#secrets).
 2. Point the environment at `.cursor/environment.json` and run a Build. The image installs Node 24.22.3, pnpm 11.19.0, Chrome, and the Foundryborne 2.10.2 zip. It does not install Foundry.
 3. On the Purchased Licenses page, choose Node.js 14.370 and copy the timed URL (about five minutes). In an agent on this environment, run `scripts/foundry-cache-fetch.sh '<timed-url>'`. It stores `FoundryVTT-Node-14.370.zip` in the verify cache and checks the sha256. Save an environment snapshot after that so later agents start with the archive cached.
 4. Put the four sample PDFs in `~/Downloads`. Include them in the same snapshot if later agents should have them without `DEMIPLANE_SAMPLES_URL`.

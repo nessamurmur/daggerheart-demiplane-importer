@@ -5,6 +5,7 @@
 // answers.json (all optional):
 //   { "name": "[Import test] Jen",                 // overrides the character name (keep the [Import test] prefix)
 //     "fields": { "level": 1 },                     // data-bind path -> value, typed into the Character tab inputs
+//     "sources": { "Fixture Class": "pdf" },        // item name -> select value; "pdf" is Editable PDF item
 //     "experiences": { "Folk hero": 0 },            // experience name -> bonus (for bonuses the PDF left blank)
 //     "comparisons": { "Evasion": "pdf", "*": "foundry" },   // stat label -> "pdf" | "foundry"; "*" = default
 //     "expect": { "actor": { "evasion": 8, "armorScore.max": 4 },   // dotted paths into worldState() of the new character
@@ -56,6 +57,18 @@ try {
     if (id === "content") {
       const unresolved = await page.locator(`${WIZARD} select[data-source]`).evaluateAll(sels => sels.filter(s => s.value === "unresolved").map(s => s.getAttribute("aria-label")));
       log("unresolved content sources:", unresolved);
+      for (const [itemName, choice] of Object.entries(answers.sources ?? {})) {
+        const label = `Source for ${itemName}`;
+        const sel = page.locator(`${WIZARD} select[aria-label="${label}"]`);
+        if (!await sel.count()) { failures.push(`no source select for ${itemName}`); continue; }
+        const value = String(choice);
+        await sel.selectOption(value);
+        await page.waitForFunction(({ label: wanted, value: selected }) => {
+          const select = [...document.querySelectorAll("#daggerheart-demiplane-importer select[data-source]")]
+            .find(node => node.getAttribute("aria-label") === wanted);
+          return select?.value === selected;
+        }, { label, value });
+      }
       const summary = await page.locator(`${WIZARD} details.dpi-entry summary`).evaluateAll(xs => xs.map(x => x.innerText.replace(/\s+/g, " ").trim()));
       writeJSON(evidence, "content-matches.json", summary);
     }
@@ -130,6 +143,10 @@ try {
 } catch (e) {
   failures.push(e.message);
   await shot("failure").catch(() => {});
+  if (!fs.existsSync(path.join(evidence, "world-after.json"))) {
+    try { writeJSON(evidence, "world-after.json", await worldState(page)); }
+    catch { /* the page may already be gone */ }
+  }
 } finally {
   // Uncaught page errors are reported here; open-importer.mjs is the journey that fails on them.
   if (previousLevelupAuto !== undefined) {
