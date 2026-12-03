@@ -47,3 +47,11 @@ The live Jen import is awaiting browser file access: Chrome rejected selecting t
 7. Exercise actual native document failure/cleanup and verify all existing actors are unchanged. The automated rollback test alone does not satisfy this live check.
 
 Do not describe this release candidate as fully accepted until these live checks pass. Imports above level 1 record a level-up history inferred from the PDF, but the PDF does not show every earlier choice. Do not roll an imported character back below its imported level with Foundry's level-up history.
+
+## Generated fixture, 2026-12-03
+
+`scripts/live-fixture-gate.sh` ran `fixture-import` and `fixture-blocked` against commit `39d5e5c69ab0b83e65e60a8c337c3e74bdbdc266`. The module still targets Foundry 14.367 (`compatibility.verified`). The server that ran was Foundry 14.370 with Foundryborne 2.10.2. The module version was 0.1.2. Run id `20261203-001635-3314`.
+
+`fixture-import` exited 0. The log ended in PASS. The world gained one character actor named `[Import test] Fixture`, level 1, evasion 10, hit points 6, report status complete.
+
+`fixture-blocked` left the Campfire stories bonus blank. `import-pdf.mjs` exited 1. The log ended with `preview failed: Enter a bonus for experience “Campfire stories”, or remove it.` A failure screenshot was written. The world gained no actor. The suite treated that exit 1 as the expected block and the gate exited 0.
