@@ -69,7 +69,10 @@ List or run every proven journey (open-importer plus each answers file marked pr
 node $S/suite.mjs --list
 node $S/suite.mjs --url "$URL" --evidence "$EVIDENCE"
 node $S/suite.mjs --url "$URL" --evidence "$EVIDENCE" --only open-importer,druid
+node $S/suite.mjs --url "$URL" --evidence "$EVIDENCE" --only fixture-import,fixture-blocked
 ```
+
+`fixture-import` and `fixture-blocked` are not in the default suite. `--only` generates their PDF in the evidence directory. Neither journey names a file under `~/Downloads`. `scripts/live-fixture-gate.sh` starts the server, runs those two ids, and stops the server. A release candidate bumps `version` in `module.json` and `package.json` together. `.github/workflows/live-gate.yml` detects that by comparing `module.json` `version` with the base. The GitHub runner behaviour is in `docs/review/cloud-foundry.md` under Secrets.
 
 Import one PDF end to end, as a GM:
 

@@ -13,7 +13,8 @@
 # machine is hosting with the same licence. This script also holds a lock so
 # two ups in this VM cannot both sign or launch.
 #
-# The only Foundry secret is FOUNDRY_LICENSE_KEY. The server zip is a cache file,
+# The Foundry secrets are FOUNDRY_LICENSE_KEY and FOUNDRY_R2_TOKEN.
+# See docs/review/cloud-foundry.md. The server zip is a cache file,
 # FoundryVTT-Node-14.370.zip, filled by scripts/foundry-cache-fetch.sh.
 # Optional: DEMIPLANE_SAMPLES_URL        https zip of the private sample PDFs
 set +x
@@ -156,7 +157,7 @@ missing_secrets() {
     [ -n "${FOUNDRY_LICENSE_KEY:-}" ] || { echo "Missing Runtime Secret FOUNDRY_LICENSE_KEY." >&2; missing=1; }
   fi
   if [ "$missing" -eq 1 ]; then
-    echo "FOUNDRY_LICENSE_KEY is the only Foundry secret. See docs/review/cloud-foundry.md." >&2
+    echo "The Foundry secrets are FOUNDRY_LICENSE_KEY and FOUNDRY_R2_TOKEN. See docs/review/cloud-foundry.md." >&2
     return 1
   fi
   return 0

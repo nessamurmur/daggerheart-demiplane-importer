@@ -31,6 +31,31 @@ export function sourceItem(type: string, index: number, system: Record<string, u
   return { _id: `item-${index}-${type}`, name: `${type} ${index}`, type, system: { features: [], ...system } };
 }
 
+/** Field names `readPdf` and `parseFields` read. Made-up values. Not a Demiplane export. */
+export const DEMIPLANE_FIXTURE_FIELDS: Record<string, string> = {
+  name: "Fixture",
+  heritage: "Testfolk",
+  class: "Fixture Class",
+  level: "1",
+  agility: "1",
+  strength: "0",
+  finesse: "0",
+  instinct: "2",
+  presence: "-1",
+  knowledge: "1",
+  hp_max: "6",
+  stress_max: "6",
+  evasion: "10",
+  ancestry_name: "Fixture Ancestry",
+  "experience_name.0": "Campfire stories",
+  "experience_bonus.0": "",
+};
+
+/** Same bytes `formPdf` writes for `DEMIPLANE_FIXTURE_FIELDS`. Nothing is written to disk. */
+export function demiplaneFixturePdf(): Promise<Uint8Array> {
+  return formPdf({ ...DEMIPLANE_FIXTURE_FIELDS });
+}
+
 /** A one-page AcroForm PDF whose text fields are exactly `values`. Generated in memory; nothing is written to disk. */
 export async function formPdf(values: Record<string, string>): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();

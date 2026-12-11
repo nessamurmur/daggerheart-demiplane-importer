@@ -1,0 +1,27 @@
+{
+  "name": "[Import test] Fixture",
+  "sources": {
+    "Fixture Class": "pdf",
+    "Fixture Ancestry": "pdf"
+  },
+  "experiences": {
+    "Campfire stories": 2
+  },
+  "comparisons": {
+    "*": "foundry"
+  },
+  "expect": {
+    "actor": {
+      "level": 1,
+      "reportStatus": "complete"
+    },
+    "items": [
+      "Fixture Class",
+      "Fixture Ancestry"
+    ],
+    "unmatched": [
+      "Fixture Class",
+      "Fixture Ancestry"
+    ]
+  }
+}

@@ -4,12 +4,15 @@
 //   node suite.mjs --url <URL> --evidence <EVIDENCE> [--only id,id] [--list]
 // Each journey writes $EVIDENCE/<journey-id>/ with stable screenshot names.
 // Then write observation.txt in each journey directory and run render-evidence.mjs.
-// Reads ../journeys.json. Skips recipe entries. Exit 0 only if every selected journey exits 0.
+// Reads ../journeys.json. Skips recipe entries. A fixture journey runs only with --only.
+// Exit 0 when every selected journey meets its outcome. A blocked preview is met
+// when import-pdf exits 1, names the missing bonus, writes failure.png, and adds no actor.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { blockedPreviewMet } from "../../../../scripts/fixture-gate.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.resolve(here, "..");
@@ -24,19 +27,22 @@ const { values: a } = parseArgs({
 });
 
 const only = a.only ? new Set(a.only.split(",").map(s => s.trim()).filter(Boolean)) : null;
+const proven = j => j.status === "proven" && (j.kind === "open" || j.kind === "import");
+const fixtureGate = j => j.kind === "import" && typeof j.fixture === "string" && j.fixture !== "";
 const runnable = registry.journeys.filter(j => {
-  if (j.status !== "proven") return false;
-  if (j.kind !== "open" && j.kind !== "import") return false;
   if (only && !only.has(j.id)) return false;
-  return true;
+  if (only) return proven(j) || fixtureGate(j);
+  return proven(j);
 });
 
 if (a.list) {
   for (const j of registry.journeys) {
-    const mark = j.status === "proven" && (j.kind === "open" || j.kind === "import") ? "RUN" : j.status.toUpperCase();
+    const mark = proven(j) ? "RUN" : fixtureGate(j) ? "FIXTURE" : j.status.toUpperCase();
     console.log(`${mark.padEnd(7)} ${j.id.padEnd(22)} ${j.feature}  ${j.summary}`);
   }
   console.log(`\nSuite would run ${runnable.length} journey(s).`);
+  const gate = registry.journeys.filter(fixtureGate);
+  console.log(`Fixture gate (${gate.length}): ${gate.map(j => j.id).join(", ") || "none"}. Pass --only to run them.`);
   process.exit(0);
 }
 
@@ -46,7 +52,48 @@ if (!a.url || !a.evidence) {
 }
 
 const pdfDir = registry.pdfDir.replace(/^~/, process.env.HOME);
+const repoRoot = path.resolve(here, "../../../..");
 const results = [];
+
+function generatedPdf(journey) {
+  if (journey.fixture !== "demiplane") {
+    console.error(`FAIL ${journey.id}: unknown fixture ${journey.fixture}`);
+    return null;
+  }
+  const destDir = path.join(a.evidence, ".generated");
+  fs.mkdirSync(destDir, { recursive: true });
+  const dest = path.join(destDir, `${journey.id}.pdf`);
+  const writer = path.join(repoRoot, "scripts/write-demiplane-fixture.mjs");
+  const wrote = spawnSync(process.execPath, [writer, dest], { stdio: "inherit" });
+  if (wrote.status !== 0 || !fs.existsSync(dest)) {
+    console.error(`FAIL ${journey.id}: fixture PDF was not generated`);
+    return null;
+  }
+  return dest;
+}
+
+function blockedMet(journeyId, status) {
+  const dir = path.join(a.evidence, journeyId);
+  const read = name => {
+    try { return fs.readFileSync(path.join(dir, name), "utf8"); }
+    catch { return null; }
+  };
+  const json = name => {
+    const text = read(name);
+    if (text === null) return null;
+    try { return JSON.parse(text); }
+    catch { return null; }
+  };
+  const result = json("result.json");
+  return blockedPreviewMet({
+    status,
+    log: read("journey.log") ?? "",
+    pass: result?.pass === true,
+    failureShot: fs.existsSync(path.join(dir, "failure.png")),
+    before: json("world-before.json"),
+    after: json("world-after.json"),
+  });
+}
 
 for (const j of runnable) {
   console.log(`\n=== ${j.id} (${j.feature}) ===`);
@@ -55,7 +102,11 @@ for (const j of runnable) {
     cmd = process.execPath;
     args = [path.join(here, "open-importer.mjs"), "--url", a.url, "--evidence", a.evidence, "--journey", j.id];
   } else if (j.kind === "import") {
-    const pdf = path.join(pdfDir, j.pdf);
+    const pdf = j.fixture ? generatedPdf(j) : path.join(pdfDir, j.pdf);
+    if (!pdf) {
+      results.push({ id: j.id, ok: false, detail: "fixture not generated" });
+      continue;
+    }
     const answers = path.join(skillRoot, "answers", j.answers);
     if (!fs.existsSync(pdf)) {
       results.push({ id: j.id, ok: false, detail: "missing PDF" });
@@ -82,17 +133,24 @@ for (const j of runnable) {
   }
 
   const r = spawnSync(cmd, args, { stdio: "inherit", env: process.env });
-  const ok = r.status === 0;
-  results.push({ id: j.id, ok, detail: ok ? "PASS" : `exit ${r.status ?? "signal " + (r.signal ?? "")}`, dir: j.id });
-  if (!ok) {
-    console.error(`FAIL ${j.id}: ${results.at(-1).detail}`);
+  const met = j.expect === "blocked" ? blockedMet(j.id, r.status) : r.status === 0;
+  const ok = j.expect === "blocked" ? false : met;
+  const detail = j.expect === "blocked"
+    ? (met ? `expected block, import-pdf exit ${r.status}` : `exit ${r.status ?? "signal " + (r.signal ?? "")}`)
+    : (met ? "PASS" : `exit ${r.status ?? "signal " + (r.signal ?? "")}`);
+  results.push({ id: j.id, ok, ...(j.expect === "blocked" ? { expect: "blocked", met } : {}), detail, dir: j.id });
+  if (!met) {
+    console.error(`FAIL ${j.id}: ${detail}`);
     break;
   }
 }
 
-const failed = results.filter(r => !r.ok);
+const failed = results.filter(r => r.expect === "blocked" ? !r.met : !r.ok);
 console.log("\n=== suite summary ===");
-for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.id}  ${r.detail}`);
+for (const r of results) {
+  const gate = r.expect === "blocked" ? r.met : r.ok;
+  console.log(`${gate ? "PASS" : "FAIL"}  ${r.id}  ${r.detail}`);
+}
 const skippedRecipes = registry.journeys.filter(j => j.status === "recipe").length;
 console.log(`ran ${results.length}; failed ${failed.length}; recipe (not run) ${skippedRecipes}`);
 const ran = results.filter(r => r.dir);

@@ -146,6 +146,25 @@
       "feature": "import-character",
       "kind": "recipe",
       "summary": "val.pdf has passed in evidence, but answers/val.json is not in the repo yet."
+    },
+    {
+      "id": "fixture-import",
+      "status": "fixture",
+      "feature": "import-character",
+      "kind": "import",
+      "fixture": "demiplane",
+      "answers": "fixture-import.json",
+      "summary": "Generated fixture. Editable Fixture Class and Fixture Ancestry. Creates one character."
+    },
+    {
+      "id": "fixture-blocked",
+      "status": "fixture",
+      "feature": "import-character",
+      "kind": "import",
+      "fixture": "demiplane",
+      "answers": "fixture-blocked.json",
+      "expect": "blocked",
+      "summary": "Same generated fixture with the experience bonus left blank. Preview names the missing bonus and creates no actor."
     }
   ]
 }

@@ -1,0 +1,61 @@
+# A release candidate bumps version in module.json and package.json together.
+# This job detects it by comparing module.json with the pull request base.
+# live-foundry runs only when that comparison reports release-candidate: true.
+# The GitHub runner behaviour is in docs/review/cloud-foundry.md under Secrets.
+# ci and formal-verification stay the required checks. This job is not one of them.
+name: Live gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-candidate:
+    name: release-candidate
+    runs-on: ubuntu-latest
+    outputs:
+      release-candidate: ${{ steps.detect.outputs.release-candidate }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare module.json version with the base
+        id: detect
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          node scripts/release-candidate.mjs "origin/${{ github.base_ref }}"
+
+  live-foundry:
+    name: live-foundry
+    needs: release-candidate
+    if: needs.release-candidate.outputs.release-candidate == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Install pinned package manager and dependencies
+        run: |
+          npm install --global pnpm@11.19.0
+          pnpm install --frozen-lockfile
+      - name: Install Chrome for the harness
+        run: |
+          wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get update
+          sudo apt-get install -y /tmp/chrome.deb
+      - name: Run the generated-fixture journeys
+        env:
+          FOUNDRY_LICENSE_KEY: ${{ secrets.FOUNDRY_LICENSE_KEY }}
+          FOUNDRY_R2_TOKEN: ${{ secrets.FOUNDRY_R2_TOKEN }}
+        run: bash scripts/live-fixture-gate.sh
