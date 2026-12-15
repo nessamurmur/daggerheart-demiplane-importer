@@ -75,7 +75,7 @@ pnpm verify
 
 `pnpm verify` is deterministic. It uses fast-check 4.11.0, pinned in `pnpm-lock.yaml`, on the real parser, matcher, level-up placer, report, and import transaction, and it checks `module.json`. The same command is the GitHub Actions job `formal-verification` on every pull request to `main` and every push to `main`. What each check covers, the bounds, and how to update a check is in `.cursor/skills/verify-importer-contracts/SKILL.md`.
 
-The build produces `dist/daggerheart-demiplane-importer/`, a standalone `artifacts/module.json`, and `artifacts/daggerheart-demiplane-importer-0.1.0.zip`. The two manifest copies are identical. The ZIP includes the PDF.js library, worker, Apache license, module code and documentation. It excludes tests and sample PDFs.
+The build produces `dist/daggerheart-demiplane-importer/`, a standalone `artifacts/module.json`, and `artifacts/daggerheart-demiplane-importer-<version>.zip`. The two manifest copies are identical, and `node scripts/check-package-readiness.mjs` verifies both the source manifest and the built ZIP. The ZIP includes the PDF.js library, worker, Apache license, module code and documentation. It excludes tests and sample PDFs.
 
 Optional private sample tests use `druid.pdf` and `ex_ampleton.pdf` from `$DEMIPLANE_SAMPLE_DIR`, defaulting to `~/Downloads`:
 
@@ -89,7 +89,7 @@ Core parsing and matching are independent of Foundry. The adapter uses native do
 
 ## Publishing updates
 
-1. Update the version in both `module.json` and `package.json`, update `RELEASE_NOTES.md`, and commit the changes. Keep the source manifest's download URL in sync; the build also regenerates this URL from the version.
+1. Update the version in both `module.json` and `package.json`, update `RELEASE_NOTES.md`, and commit the changes. Keep the source manifest's download URL in sync; the build also regenerates this URL from the version. When a new Foundry or Foundryborne release ships, re-check import and bump `compatibility.verified` (and the system's `verified` version if needed) in a new release; keep `compatibility.minimum` and do not add `compatibility.maximum`.
 2. Push a tag matching that version, for example `v0.1.1`. Alternatively, run **Publish Foundry module** manually from the repository's Actions page to publish the version on the selected branch.
 3. The workflow checks types and tests, builds, and publishes `module.json` and the matching ZIP together in a GitHub release. Wait for the workflow to succeed before installing.
 

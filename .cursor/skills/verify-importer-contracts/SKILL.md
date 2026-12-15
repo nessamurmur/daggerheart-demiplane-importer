@@ -38,7 +38,7 @@ Covered files at that commit:
 - `src/pdf.ts`: `readPdf`
 - `src/levelups.ts`: `inferLevelups`
 - `src/importer.ts`: `executePlan`, `makeReport`, `reportJSON`, `adjustmentEffects`
-- `module.json`: id, version, url, manifest, download, compatibility minimum and verified, the daggerheart system relationship, and paths for styles, esmodules, license, and readme. `package.json` name and version are compared to the manifest.
+- `module.json`: id, version, url, manifest, download, compatibility minimum, verified, and absent maximum, the daggerheart system relationship, and paths for styles, esmodules, license, and readme. `package.json` name and version are compared to the manifest.
 - `tests/helpers.ts` `LEVEL_TIERS` is the Foundryborne 2.10.2 default tier table passed into `inferLevelups`. It is input, not a function under test.
 
 `verify/` is the check itself. A change there is a change to the proof, not to the product.
@@ -73,7 +73,7 @@ When those files change and this skill was not updated, use `/maintain-formal-ve
 | More than 50 pages, more than 30 MB, or a non-PDF is rejected. `getDocument` is called with `isEvalSupported: false` | `readPdf refuses a PDF over 50 pages or 30 MB and disables document JavaScript` | `readPdf` |
 | Level 1 stores no level-up history | `level 1 records no level-up history` | `inferLevelups` |
 | Placed selections stay within each tier option's `checkboxSelections` and each level's `availableOptions`. Subclass and multiclass are not both taken in one tier. A domain-card uuid is recorded at most once, and not below its level | the `level-up` tests in `verify/levelups.test.ts` | `inferLevelups` |
-| id, version, manifest URL, download URL, compatibility order, the daggerheart relationship, and referenced files hold for this repo. A download URL that is not this version's ZIP is a violation | `manifest gated properties hold for this repository` | `module.json`, `verify/manifest.ts` |
+| id, version, manifest URL, download URL, compatibility order, absent `compatibility.maximum`, the daggerheart relationship, and referenced files hold for this repo. A download URL that is not this version's ZIP or any `compatibility.maximum` key is a violation | `manifest gated properties hold for this repository` | `module.json`, `verify/manifest.ts` |
 
 ## Bounds and assumptions
 
@@ -83,16 +83,6 @@ When those files change and this skill was not updated, use `/maintain-formal-ve
 - Generated PDFs are pdf-lib text fields with printable ASCII values. No checkboxes, no encrypted files, no personal sheets. The PDF is built in memory and is not committed.
 - The `executePlan` runtime in `verify/world.ts` records writes and declines the Nth one. It is not Foundry. It initializes resource and armor values at 0, and the plans under test set marked resources to 0 and `calculatedStats` to empty, so the post-create stat check is in bounds. Item sources carry no feature grants.
 - `inferLevelups` is not checked for "every pick that could fit was placed". The search stops at `SEARCH_BUDGET`. The check is that every selection that was placed respects the tier budgets, and that cards are not reused.
-
-## Finding (not a passing check)
-
-`module.json` `compatibility.maximum` is `"14"`. Foundry hard-enforces `maximum` and will not install the module on a higher generation. The property "compatibility.maximum is absent" does not hold. `pnpm verify` prints:
-
-```text
-FINDING compatibility.maximum is "14". Foundry hard-enforces maximum and blocks install above it. The property "compatibility.maximum is absent" does not hold.
-```
-
-The process still exits 0. The readiness lint records the same fact as INFO `compat-maximum` and asks whether it is intentional, so this PR does not delete the field. The test `known finding: compatibility.maximum is present` fails if the value disappears or changes, so the finding cannot rot quietly. If you remove `maximum`, add "compatibility.maximum is absent" to `manifestViolations` in `verify/manifest.ts`, delete that test, and delete this section. Do not weaken the gated checks to hide it.
 
 ## What is not covered
 

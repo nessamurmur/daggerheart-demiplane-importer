@@ -1,4 +1,4 @@
-/** Gated manifest properties. A violation fails `pnpm verify`. Findings are recorded separately and do not. */
+/** Gated manifest properties. A violation fails `pnpm verify`. */
 
 export interface ManifestTexts {
   moduleJson: {
@@ -53,6 +53,9 @@ export function manifestViolations(input: ManifestTexts): string[] {
   if (compatibility.minimum && compatibility.verified && compareVersions(compatibility.minimum, compatibility.verified) > 0) {
     violations.push(`compatibility.minimum ${compatibility.minimum} is newer than verified ${compatibility.verified}`);
   }
+  if (Object.hasOwn(compatibility, "maximum")) {
+    violations.push(`compatibility.maximum is present (${JSON.stringify(compatibility.maximum)}); omit the key so Foundry does not block newer releases`);
+  }
 
   const daggerheart = (manifest.relationships?.systems ?? []).find(system => system.id === "daggerheart");
   if (!daggerheart || daggerheart.type !== "system") violations.push("relationships.systems does not name daggerheart with type system");
@@ -68,15 +71,4 @@ export function manifestViolations(input: ManifestTexts): string[] {
   if (manifest.license && !/^https?:/.test(manifest.license) && !input.fileExists(manifest.license)) violations.push(`license path is missing: ${manifest.license}`);
   if (manifest.readme && !/^https?:/.test(manifest.readme) && !input.fileExists(manifest.readme)) violations.push(`readme path is missing: ${manifest.readme}`);
   return violations;
-}
-
-/**
- * Promises the manifest does not currently keep.
- * Foundry hard-enforces compatibility.maximum and refuses to install above it.
- * The readiness lint records the same fact as INFO compat-maximum and asks whether it is intentional.
- */
-export function manifestFindings(moduleJson: ManifestTexts["moduleJson"]): string[] {
-  const maximum = moduleJson.compatibility?.maximum;
-  if (!maximum) return [];
-  return [`compatibility.maximum is ${JSON.stringify(maximum)}. Foundry hard-enforces maximum and blocks install above it. The property "compatibility.maximum is absent" does not hold.`];
 }
