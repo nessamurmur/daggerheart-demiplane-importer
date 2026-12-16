@@ -67,6 +67,29 @@ test("checkManifest rejects missing required fields, bad versions, and bad relea
   assert.ok(errorsOf(checkManifest(missingSystem, { hasFile: () => true })).some(f => f.code === "system-restriction"));
 });
 
+test("checkManifest rejects missing, empty, or non-importer esmodules", () => {
+  const missingEsmodules = structuredClone(repoManifest);
+  delete missingEsmodules.esmodules;
+  assert.ok(
+    errorsOf(checkManifest(missingEsmodules, { hasFile: () => true })).some(f => f.code === "esmodules-missing"),
+    "expected esmodules-missing when esmodules is omitted",
+  );
+
+  const emptyEsmodules = structuredClone(repoManifest);
+  emptyEsmodules.esmodules = [];
+  assert.ok(
+    errorsOf(checkManifest(emptyEsmodules, { hasFile: () => true })).some(f => f.code === "esmodules-missing"),
+    "expected esmodules-missing when esmodules is empty",
+  );
+
+  const wrongEsmodules = structuredClone(repoManifest);
+  wrongEsmodules.esmodules = ["scripts/other.js"];
+  assert.ok(
+    errorsOf(checkManifest(wrongEsmodules, { hasFile: () => true })).some(f => f.code === "esmodules-missing"),
+    "expected esmodules-missing when scripts/module.js is not declared",
+  );
+});
+
 test("checkReleaseZip validates ZIP layout, manifest rules, bundled files, and manifest drift", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dpi-readiness-"));
   try {
@@ -75,6 +98,8 @@ test("checkReleaseZip validates ZIP layout, manifest rules, bundled files, and m
       [`${id}/module.json`]: JSON.stringify(repoManifest, null, 2) + "\n",
       [`${id}/scripts/module.js`]: "// built\n",
       [`${id}/styles/importer.css`]: "/* css */\n",
+      [`${id}/vendor/pdf.mjs`]: "// pdfjs\n",
+      [`${id}/vendor/pdf.worker.mjs`]: "// pdfjs worker\n",
       [`${id}/LICENSE`]: "MIT\n",
       [`${id}/README.md`]: "# README\n",
     };
@@ -109,6 +134,35 @@ test("checkReleaseZip validates ZIP layout, manifest rules, bundled files, and m
 
     const missingErrors = errorsOf(await checkReleaseZip(path.join(dir, "does-not-exist.zip"), { sourceManifest: repoManifest }));
     assert.ok(missingErrors.some(f => f.code === "zip-missing"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("checkReleaseZip rejects archives missing bundled PDF.js library or worker", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dpi-readiness-pdfjs-"));
+  try {
+    const id = repoManifest.id;
+    const validEntries = {
+      [`${id}/module.json`]: JSON.stringify(repoManifest, null, 2) + "\n",
+      [`${id}/scripts/module.js`]: "// built\n",
+      [`${id}/styles/importer.css`]: "/* css */\n",
+      [`${id}/vendor/pdf.mjs`]: "// pdfjs\n",
+      [`${id}/vendor/pdf.worker.mjs`]: "// pdfjs worker\n",
+      [`${id}/LICENSE`]: "MIT\n",
+      [`${id}/README.md`]: "# README\n",
+    };
+
+    for (const requiredFile of ["vendor/pdf.mjs", "vendor/pdf.worker.mjs"]) {
+      const entries = { ...validEntries };
+      delete entries[`${id}/${requiredFile}`];
+      const zipPath = await writeZip(dir, `missing-${path.basename(requiredFile)}.zip`, entries);
+      const errors = errorsOf(await checkReleaseZip(zipPath, { sourceManifest: repoManifest, pkg: repoPkg }));
+      assert.ok(
+        errors.some(f => f.code === "file-missing" && f.message.includes(requiredFile)),
+        `expected file-missing error for ${requiredFile}`,
+      );
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

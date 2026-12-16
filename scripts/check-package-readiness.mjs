@@ -18,6 +18,8 @@ const cmp = (a, b) => {
 };
 
 const REQUIRED_FIELDS = ["id", "title", "description", "version", "url", "manifest", "download", "bugs", "changelog", "license", "readme"];
+const REQUIRED_ESMODULE = "scripts/module.js";
+const REQUIRED_ZIP_FILES = ["vendor/pdf.mjs", "vendor/pdf.worker.mjs"];
 
 export function checkManifest(m, { where = "module.json", pkg = null, hasFile = f => fs.existsSync(f), hasModuleFile = hasFile, includeAdvisory = true } = {}) {
   const findings = [];
@@ -71,7 +73,11 @@ export function checkManifest(m, { where = "module.json", pkg = null, hasFile = 
   for (const f of [...(m.styles ?? []), ...(m.languages ?? []).map(l => l.path)]) {
     if (!hasFile(f)) add("ERROR", "file-missing", `${where} references ${f}, which does not exist`);
   }
-  for (const f of m.esmodules ?? []) {
+  const esmodules = Array.isArray(m.esmodules) ? m.esmodules.filter(f => typeof f === "string" && f.trim()) : [];
+  if (!esmodules.includes(REQUIRED_ESMODULE)) {
+    add("ERROR", "esmodules-missing", `${where} must declare "${REQUIRED_ESMODULE}" in esmodules`);
+  }
+  for (const f of esmodules) {
     if (!hasModuleFile(f)) add("ERROR", "file-missing", `${where} esmodules entry ${f} does not exist`);
   }
   if (m.license && !/^https?:/.test(m.license) && !hasFile(m.license)) add("ERROR", "license-missing", `license points at ${m.license}, which does not exist`);
@@ -145,6 +151,12 @@ export async function checkReleaseZip(zipPath, { sourceManifest = null, pkg = nu
     hasModuleFile: f => filePaths.has(`${expectedId}/${f}`),
     includeAdvisory: false,
   }));
+
+  for (const f of REQUIRED_ZIP_FILES) {
+    if (!filePaths.has(`${expectedId}/${f}`)) {
+      add("ERROR", "file-missing", `${label} is missing required runtime file ${expectedId}/${f}`, `${label}:${expectedId}/${f}`);
+    }
+  }
 
   for (const f of filePaths) {
     if (/\.pdf$/i.test(f)) add("ERROR", "zip-pdf", `PDF shipped in release ZIP: ${f}`, `${label}:${f}`);
