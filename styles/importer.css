@@ -42,11 +42,26 @@
 .dpi-issues { padding-left: 20px; font-size: 12px; line-height: 1.6; }
 .dpi-issues li { margin: 8px 0; overflow-wrap: anywhere; }
 .dpi-blocking { color: #ffb7b1; font-weight: 600; }
-.dpi-error { margin: 12px 28px 0; padding: 12px; border: 1px solid #d4756e; color: #ffd2ce; background: #552b2d; font-size: 13px; max-height: 160px; overflow: auto; }
-.dpi-upload { display: flex; flex-direction: column; gap: 20px; align-items: center; text-align: center; padding: 44px 24px; margin: 30px 0; border: 1px dashed #c29c5470; border-radius: 10px; }
-.dpi-upload > i { color: var(--dpi-accent); font-size: 48px; }
+.dpi-error { margin: 12px 28px 0; padding: 12px 14px; border: 1px solid #d4756e; border-radius: 6px; color: #ffd2ce; background: #552b2d; font-size: 13px; max-height: 220px; overflow: auto; }
+.dpi-error-title { margin: 0 0 8px; font-weight: 600; }
+.dpi-error-meta { margin: 4px 0; font-size: 12px; }
+.dpi-error-steps { margin: 4px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.5; }
+.dpi-error-steps li { margin: 3px 0; }
+.dpi-upload { display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; padding: 32px 24px; margin: 24px 0 18px; border: 1px dashed #c29c5470; border-radius: 10px; }
+.dpi-upload > i { color: var(--dpi-accent); font-size: 44px; }
 .dpi-upload input { max-width: 460px; }
-.dpi-upload p { font-size: 12px; color: var(--dpi-muted); }
+.dpi-upload p { font-size: 12px; color: var(--dpi-muted); max-width: 560px; margin: 0; }
+.dpi-guide { background: #ffffff06; border: 1px solid var(--dpi-line); border-radius: 8px; padding: 16px 20px; margin: 16px 0 0; }
+.dpi-guide h3 { margin-bottom: 10px; }
+.dpi-steps { margin: 0 0 10px; padding-left: 20px; font-size: 12px; line-height: 1.6; color: #e4e0ec; }
+.dpi-steps li { margin: 6px 0; }
+.dpi-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0 0 12px; }
+.dpi-summary-item { background: #ffffff06; border: 1px solid var(--dpi-line); border-radius: 6px; padding: 10px 12px; }
+.dpi-summary-item dt { font-size: 11px; color: var(--dpi-muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px; }
+.dpi-summary-item dd { margin: 0; font-size: 13px; font-weight: 600; }
+.dpi-blocking-banner { margin: 10px 0 12px; padding: 10px 12px; border: 1px solid #d4756e; border-radius: 6px; background: #552b2d80; color: #ffd2ce; font-size: 12px; line-height: 1.5; }
+.dpi-confirm { background: #ffffff05; border: 1px solid var(--dpi-line); border-radius: 8px; padding: 14px 16px; }
+.dpi-confirm h3 { margin-bottom: 8px; }
 .dpi-status { padding: 50px 28px; color: var(--dpi-accent); }
 .dpi-comparisons { width: 100%; border-collapse: collapse; background: none; }
 .dpi-comparisons th, .dpi-comparisons td { padding: 12px 8px; border-bottom: 1px solid var(--dpi-line); text-align: left; }
@@ -57,4 +72,4 @@
 .dpi-fields dt { font-weight: 600; color: var(--dpi-accent); margin-top: 12px; }
 .dpi-fields dd { margin: 4px 0; overflow-wrap: anywhere; }
 .dpi-directory-button { flex: 1 0 100% !important; font-size: 12px; }
-@media (max-width: 700px) { .dpi-window { min-width: 360px; } .dpi-grid, .dpi-grid.dpi-six { grid-template-columns: 1fr 1fr; } .dpi-header, .dpi-body { padding-left: 16px; padding-right: 16px; } .dpi-tabs { flex-wrap: wrap; } .dpi-tabs button { flex-basis: 40%; } }
+@media (max-width: 700px) { .dpi-window { min-width: 360px; } .dpi-grid, .dpi-grid.dpi-six { grid-template-columns: 1fr 1fr; } .dpi-summary-grid { grid-template-columns: 1fr; } .dpi-header, .dpi-body { padding-left: 16px; padding-right: 16px; } .dpi-tabs { flex-wrap: wrap; } .dpi-tabs button { flex-basis: 40%; } }
