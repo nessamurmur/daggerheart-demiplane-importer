@@ -50,6 +50,10 @@ The PDF does not show every choice, such as trait increases from an earlier tier
 
 PDF parsing runs in the browser with a bundled PDF.js worker. It does not upload the PDF or run embedded PDF JavaScript. Reviewed character data and the extracted source fields are saved to your Foundry world. The module does not call Demiplane or an external AI service. Treat actor exports and import reports as character data.
 
+## Bugs and feedback
+
+Report bugs and share feedback on [GitHub Issues](https://github.com/nessamurmur/daggerheart-demiplane-importer/issues). For bugs, use the **Bug report** form and include your Foundry VTT, Daggerheart system, and module versions, the PDF type, reproduction steps, and any browser console output. Do not attach paid or copyrighted rulebooks, private character PDFs with personal information, or Foundry licence data.
+
 ## Development
 
 Requires Node.js 24+ and pnpm. Dependencies are pinned in `pnpm-lock.yaml`.

@@ -1,6 +1,8 @@
 # Contributing
 
-This page is for people changing the code by hand. It has two parts: how to run the formal check on your machine, and the list a pull request meets before it merges.
+Report bugs and share feedback on [GitHub Issues](https://github.com/nessamurmur/daggerheart-demiplane-importer/issues). For bugs, use the **Bug report** form and do not attach paid or copyrighted rulebooks, private character PDFs with personal information, or Foundry licence data.
+
+The rest of this page is for people changing the code by hand. It has two parts: how to run the formal check on your machine, and the list a pull request meets before it merges.
 
 ## Running formal verification
 
