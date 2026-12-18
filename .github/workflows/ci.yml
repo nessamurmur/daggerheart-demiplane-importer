@@ -34,10 +34,10 @@ jobs:
         run: |
           pnpm typecheck
           pnpm test
-      - name: Package readiness lint
-        run: node scripts/check-package-readiness.mjs
       - name: Build and verify the artifact
         run: |
           pnpm build
           mkdir -p /tmp/zipcheck && unzip -q artifacts/*.zip -d /tmp/zipcheck
           diff artifacts/module.json "/tmp/zipcheck/$(node -p "require('./artifacts/module.json').id")/module.json"
+      - name: Package readiness lint
+        run: node scripts/check-package-readiness.mjs --zip "artifacts/$(node -p "const m = require('./artifacts/module.json'); m.id + '-' + m.version + '.zip'")"
