@@ -1,7 +1,38 @@
 import { MODULE_ID, TRAITS, type Candidate, type Entry, type ImportReport, type ParsedCharacter, type Resolution, type ResolvedImportPlan } from "./types.ts";
 import { escapeHTML as esc, finiteNumber, fitCompanionTraining, getPath, resolveEntries, setPath, sourceOptions, validateCharacter } from "./core.ts";
 import { buildPlan, executePlan, foundryRuntime, loadCatalog, reportJSON, type ImportRuntime } from "./importer.ts";
-import { readPdf } from "./pdf.ts";
+import { readPdf, PdfReadError, type PdfReadErrorDetails } from "./pdf.ts";
+
+export interface ReviewSummary {
+  characterName: string;
+  level: number | null;
+  companionName: string | null;
+  matchedItems: number;
+  editableItems: number;
+  unresolvedItems: number;
+  excludedItems: number;
+  statDifferences: number;
+  statsCalculated: boolean;
+  blockingIssues: number;
+  warningIssues: number;
+}
+
+export function summarizePlan(plan: ResolvedImportPlan): ReviewSummary {
+  const blockingIssues = plan.issues.filter(i => i.blocking).length;
+  return {
+    characterName: plan.character.name || "Unnamed character",
+    level: plan.character.level,
+    companionName: plan.companionData?.name ?? null,
+    matchedItems: plan.resolutions.filter(r => typeof r.selected === "string").length,
+    editableItems: plan.resolutions.filter(r => r.selected === null).length,
+    unresolvedItems: plan.resolutions.filter(r => r.selected === undefined).length,
+    excludedItems: plan.character.entries.filter(e => !e.include).length,
+    statDifferences: plan.comparisons.length,
+    statsCalculated: blockingIssues === 0 || Object.keys(plan.calculatedStats).length > 0,
+    blockingIssues,
+    warningIssues: plan.issues.length - blockingIssues
+  };
+}
 
 const field = (label: string, path: string, value: unknown, type = "text", attrs = "") => `<label class="dpi-field"><span>${esc(label)}</span><input data-bind="${esc(path)}" aria-label="${esc(label)}" type="${type}" value="${esc(value)}" ${attrs}></label>`;
 const number = (label: string, path: string, value: unknown, attrs = "") => field(label, path, value, "number", `step="1" ${attrs}`);
@@ -28,18 +59,20 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
   runtime: ImportRuntime = foundryRuntime();
   busy = "";
   error = "";
+  errorDetails?: PdfReadErrorDetails;
+  acknowledged = false;
   tab = "character";
   stage: "upload" | "edit" | "review" | "done" = "upload";
   listeners?: AbortController;
 
   async _renderHTML(): Promise<string> {
     const c = this.character;
-    const header = `<div class="dpi-header"><span class="dpi-eyebrow">DEMIPLANE → FOUNDRYBORNE</span><h2>${this.stage === "done" ? "Import complete" : c ? esc(c.name || "Review character") : "Bring your character to the table"}</h2><p>${c ? esc(c.source.fileName) : "Choose an original Demiplane PDF, review its details, then create a new character."}</p></div>`;
+    const header = `<div class="dpi-header"><span class="dpi-eyebrow">DEMIPLANE → FOUNDRYBORNE</span><h2>${this.stage === "done" ? "Import complete" : c ? esc(c.name || "Review character") : "Bring your character to the table"}</h2><p>${c ? esc(c.source.fileName) : "Export a Daggerheart character sheet PDF from Demiplane, review its details, then confirm before creating a new character."}</p></div>`;
     if (this.busy) return `<div class="dpi-shell">${header}<div class="dpi-status" role="status"><i class="fa-solid fa-spinner fa-spin"></i> ${esc(this.busy)}</div></div>`;
-    const error = this.error ? `<div class="dpi-error" role="alert">${esc(this.error)}</div>` : "";
+    const error = this.errorBanner();
     let body = "", footer = "";
     if (this.stage === "upload") {
-      body = `<div class="dpi-upload"><i class="fa-regular fa-file-pdf"></i><label for="dpi-file">Demiplane character PDF</label><input id="dpi-file" type="file" accept="application/pdf,.pdf"><p>The PDF is read on this device. Scanned and flattened sheets are not supported.</p></div>`;
+      body = this.uploadBody();
       footer = button("read", "Read character", 'class="dpi-primary"');
     } else if (this.stage === "edit") {
       body = `<nav class="dpi-tabs" aria-label="Import review sections">${[["character", "Character"], ["content", "Content"], ["advanced", "Ancestry & companion"], ["notes", "Notes & warnings"]].map(([id, label]) => button("tab", label, `data-tab="${id}" aria-pressed="${this.tab === id}"`)).join("")}</nav><form class="dpi-form">${this.editBody()}</form>`;
@@ -61,10 +94,22 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
     this.element.querySelector("form")?.addEventListener("submit", (event: Event) => event.preventDefault(), { signal });
     // Re-render only controls which reveal a different editor, not ordinary typing.
     this.element.querySelectorAll('[data-bind="mixedAncestry.enabled"], [data-bind="companion.enabled"], [data-refresh], [data-source]').forEach((element: HTMLElement) => element.addEventListener("change", () => {
-      this.capture(); this.error = ""; void this.render();
+      this.capture(); this.error = ""; this.errorDetails = undefined; void this.render();
     }, { signal }));
   }
   _onClose(): void { this.listeners?.abort(); }
+
+  errorBanner(): string {
+    if (!this.error) return "";
+    const d = this.errorDetails;
+    if (!d) return `<div class="dpi-error" role="alert">${esc(this.error)}</div>`;
+    return `<div class="dpi-error" role="alert"><p class="dpi-error-title">${esc(d.reason)}</p><p class="dpi-error-meta"><strong>Verified format:</strong> ${esc(d.verifiedFormats.join("; "))}</p><p class="dpi-error-meta"><strong>What to check next:</strong></p><ul class="dpi-error-steps">${d.nextSteps.map(step => `<li>${esc(step)}</li>`).join("")}</ul></div>`;
+  }
+
+  uploadBody(): string {
+    return `<div class="dpi-upload"><i class="fa-regular fa-file-pdf"></i><label for="dpi-file">Demiplane Daggerheart character sheet PDF</label><input id="dpi-file" type="file" accept="application/pdf,.pdf"><p>Verified format: interactive PDF exported directly from a Demiplane Daggerheart character sheet. Printed-to-PDF, scanned, and flattened sheets are not supported.</p></div>
+      <section class="dpi-guide" aria-label="How importing works"><h3>Before you start</h3><ol class="dpi-steps"><li><strong>Export from Demiplane:</strong> open your Daggerheart character sheet in Demiplane and use its PDF export (keep interactive form fields intact).</li><li><strong>Review before creating:</strong> inspect imported stats, match items to your installed compendiums, and choose how to handle any stat differences.</li><li><strong>Safe by default:</strong> the PDF is read locally on this device, and importing always creates a new actor without changing existing characters.</li></ol><p class="dpi-hint">Reopen this window anytime from the <strong>Actors</strong> sidebar using <strong>Import Demiplane PDF</strong>.</p></section>`;
+  }
 
   editBody(): string {
     const c = this.character!;
@@ -114,9 +159,37 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
   }
   reviewBody(): string {
     const plan = this.plan!;
-    return `<section><h3>Calculated statistics</h3><p>Choose how to resolve each difference. Keeping a PDF value adds an editable adjustment to this character.</p>${plan.comparisons.length ? `<table class="dpi-comparisons"><thead><tr><th>Statistic</th><th>PDF</th><th>Foundry</th><th>Use</th></tr></thead><tbody>${plan.comparisons.map((c, i) => `<tr><td>${esc(c.label)}</td><td>${c.pdf}</td><td>${c.calculated}</td><td><select data-comparison="${i}" aria-label="Resolve ${esc(c.label)}"><option value="">Choose…</option><option value="foundry" ${c.choice === "foundry" ? "selected" : ""}>Use Foundry calculation</option><option value="pdf" ${c.choice === "pdf" ? "selected" : ""}>Preserve PDF value</option></select></td></tr>`).join("")}</tbody></table>` : "<p>No calculated-stat differences.</p>"}</section>
-      <section><h3>Import summary</h3><p>Create ${esc(plan.character.name)}, level ${plan.character.level ?? "?"}, with ${plan.itemSources.length} selected items${plan.companionData ? ` and companion ${esc(plan.companionData.name)}` : ""}. Linked features are included automatically.</p>${this.issueList(plan.issues)}</section>
-      <label class="dpi-check dpi-ack"><input id="dpi-reviewed" type="checkbox"> I have reviewed the source warnings, missing rules, and stat choices.</label>`;
+    const s = summarizePlan(plan);
+    const itemParts = [
+      `${s.matchedItems} matched`,
+      `${s.editableItems} editable PDF`,
+      ...(s.unresolvedItems ? [`${s.unresolvedItems} unresolved`] : []),
+      ...(s.excludedItems ? [`${s.excludedItems} excluded`] : [])
+    ];
+    const statSummary = !s.statsCalculated
+      ? "Waiting on blocking issues"
+      : s.statDifferences === 0
+        ? "All calculated stats match the PDF"
+        : `${s.statDifferences} ${s.statDifferences === 1 ? "difference" : "differences"} to choose`;
+    const issueSummary = s.blockingIssues
+      ? `${s.blockingIssues} blocking, ${s.warningIssues} ${s.warningIssues === 1 ? "warning" : "warnings"}`
+      : s.warningIssues
+        ? `${s.warningIssues} ${s.warningIssues === 1 ? "warning" : "warnings"}, no blockers`
+        : "No warnings or blockers";
+    const blockerNotice = s.blockingIssues
+      ? `<p class="dpi-blocking-banner">Resolve ${s.blockingIssues} blocking ${s.blockingIssues === 1 ? "issue" : "issues"} below before creating this character. Click <strong>Back to details</strong> to fill missing fields or pick unresolved content sources.</p>`
+      : "";
+    const statsSection = !s.statsCalculated
+      ? `<p class="dpi-hint">Calculated stats will appear after you resolve the blocking issues above.</p>`
+      : plan.comparisons.length
+        ? `<table class="dpi-comparisons"><thead><tr><th>Statistic</th><th>PDF</th><th>Foundry</th><th>Use</th></tr></thead><tbody>${plan.comparisons.map((c, i) => `<tr><td>${esc(c.label)}</td><td>${c.pdf}</td><td>${c.calculated}</td><td><select data-comparison="${i}" aria-label="Resolve ${esc(c.label)}"><option value="">Choose…</option><option value="foundry" ${c.choice === "foundry" ? "selected" : ""}>Use Foundry calculation</option><option value="pdf" ${c.choice === "pdf" ? "selected" : ""}>Preserve PDF value</option></select></td></tr>`).join("")}</tbody></table>`
+        : "<p>No calculated-stat differences.</p>";
+    const confirmNote = s.blockingIssues
+      ? "Character creation is paused until every blocking issue is resolved."
+      : `No actor has been created yet. Clicking Create character adds a new actor for ${esc(s.characterName)} and leaves existing characters unchanged.`;
+    return `<section><h3>Import summary</h3><dl class="dpi-summary-grid"><div class="dpi-summary-item"><dt>Character</dt><dd>${esc(s.characterName)} — Level ${s.level ?? "?"}${s.companionName ? ` (+ ${esc(s.companionName)})` : ""}</dd></div><div class="dpi-summary-item"><dt>Items</dt><dd>${esc(itemParts.join(", "))}</dd></div><div class="dpi-summary-item"><dt>Stat choices</dt><dd>${esc(statSummary)}</dd></div><div class="dpi-summary-item"><dt>Review status</dt><dd class="${s.blockingIssues ? "dpi-blocking" : ""}">${esc(issueSummary)}</dd></div></dl><p class="dpi-hint">Linked features from matched items are included automatically.</p>${blockerNotice}${this.issueList(plan.issues)}</section>
+      <section><h3>Calculated statistics</h3><p>Choose how to resolve each difference. Keeping a PDF value adds an editable adjustment to this character.</p>${statsSection}</section>
+      <section class="dpi-confirm"><h3>Confirm and create</h3><p class="dpi-hint">${confirmNote}</p><label class="dpi-check dpi-ack"><input id="dpi-reviewed" type="checkbox"${this.acknowledged ? " checked" : ""}> I have reviewed the summary, warnings, and stat choices, and want to create this new character.</label></section>`;
   }
 
   capture(): void {
@@ -151,6 +224,7 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
     if (this.busy) return;
     try {
       this.error = "";
+      this.errorDetails = undefined;
       if (action === "read") {
         const file = this.element.querySelector("#dpi-file")?.files?.[0];
         if (!file) throw new Error("Choose a Demiplane PDF first.");
@@ -169,11 +243,13 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
         if (missing.length) throw new Error(missing.map(i => i.message).join(" "));
         this.busy = "Calculating character stats…"; await this.render();
         this.plan = await buildPlan(this.character!, this.resolutions, this.runtime);
+        this.acknowledged = false;
         this.stage = "review";
       } else if (action === "create") {
         const p = this.plan!;
         this.element.querySelectorAll("[data-comparison]").forEach((input: HTMLSelectElement) => { p.comparisons[Number(input.dataset.comparison)].choice = input.value === "pdf" || input.value === "foundry" ? input.value : null; });
-        if (!this.element.querySelector("#dpi-reviewed")?.checked) throw new Error("Acknowledge the review before creating the character.");
+        this.acknowledged = !!this.element.querySelector("#dpi-reviewed")?.checked;
+        if (!this.acknowledged) throw new Error("Acknowledge the review before creating the character.");
         if (p.comparisons.some(c => !c.choice)) throw new Error("Choose a value for every stat difference.");
         p.reviewed = true;
         this.busy = "Creating character and linked features…"; await this.render();
@@ -182,8 +258,8 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
         result.actor.sheet.render(true);
         if (result.companion) result.companion.sheet.render(true);
         console.info(`[${MODULE_ID}] Import complete`, result.report);
-      } else if (action === "back") { this.stage = "edit"; }
-      else if (action === "restart") { this.character = undefined; this.plan = undefined; this.report = undefined; this.resolutions = []; this.stage = "upload"; }
+      } else if (action === "back") { this.acknowledged = false; this.stage = "edit"; }
+      else if (action === "restart") { this.character = undefined; this.plan = undefined; this.report = undefined; this.resolutions = []; this.acknowledged = false; this.stage = "upload"; }
       else if (action === "rematch") { this.capture(); this.resolutions = resolveEntries(this.character!, this.candidates, this.resolutions); }
       else if (action === "add-experience") { this.capture(); this.character!.experiences.push({ name: "", value: null }); }
       else if (action === "remove-experience") { this.capture(); this.character!.experiences.splice(Number(target.dataset.index), 1); }
@@ -199,6 +275,7 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
       }
     } catch (error: any) {
       this.error = error.message || String(error);
+      this.errorDetails = error instanceof PdfReadError ? error : undefined;
       if (error.importReport) { this.report = error.importReport; console.error(`[${MODULE_ID}] Import failed`, error.importReport); }
       console.error(`[${MODULE_ID}]`, error);
       // A wizard closed mid-action cannot show its banner.
