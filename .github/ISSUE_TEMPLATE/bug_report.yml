@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please do **not** attach paid or copyrighted rulebooks, private character PDFs with personal information, or Foundry licence data.
+        Please do **not** attach paid or copyrighted rulebooks, private character PDFs with personal information, or Foundry licence data. Before pasting console output, remove any logged import report object, extracted PDF fields, or private character sheet details.
 
   - type: input
     id: foundry_version
@@ -62,7 +62,7 @@ body:
     id: console_log
     attributes:
       label: Console log / error output
-      description: Open your browser developer console (F12) and paste any errors or warnings shown during the import. Remove any private paths or personal info.
+      description: Open your browser developer console (F12) and paste **only** the error message and stack trace shown during the import. Remove any logged import report object, extracted PDF fields, character sheet details, private paths, or personal info before submitting.
       render: text
     validations:
       required: false
