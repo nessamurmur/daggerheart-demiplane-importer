@@ -1,0 +1,68 @@
+name: Bug report
+description: Report a bug in Demiplane PDF Importer for Daggerheart.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** attach paid or copyrighted rulebooks, private character PDFs with personal information, or Foundry licence data.
+
+  - type: input
+    id: foundry_version
+    attributes:
+      label: Foundry VTT version
+      placeholder: "e.g. 14.x"
+    validations:
+      required: true
+
+  - type: input
+    id: system_version
+    attributes:
+      label: Daggerheart system version
+      description: Version of the Foundryborne Daggerheart system installed in your world.
+      placeholder: "e.g. 2.x"
+    validations:
+      required: true
+
+  - type: input
+    id: module_version
+    attributes:
+      label: Module version
+      description: Version of Demiplane PDF Importer for Daggerheart from Settings → Module Management.
+      placeholder: "e.g. 0.x"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: pdf_type
+    attributes:
+      label: PDF type
+      description: How the character sheet PDF was created.
+      options:
+        - Original Demiplane character sheet export (fillable / form-bearing)
+        - Flattened or printed-to-PDF sheet
+        - Scanned PDF
+        - Other exporter or unsure (describe in reproduction steps)
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro_steps
+    attributes:
+      label: Reproduction steps
+      description: What you did, what you expected to happen, and what happened instead.
+      placeholder: |
+        1. Open Actors → Import Demiplane PDF
+        2. Select the PDF
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: console_log
+    attributes:
+      label: Console log / error output
+      description: Open your browser developer console (F12) and paste any errors or warnings shown during the import. Remove any private paths or personal info.
+      render: text
+    validations:
+      required: false
