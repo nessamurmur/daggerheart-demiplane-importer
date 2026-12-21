@@ -1,5 +1,5 @@
 import { MODULE_ID, TRAITS, type Candidate, type Entry, type ImportReport, type ParsedCharacter, type Resolution, type ResolvedImportPlan } from "./types.ts";
-import { escapeHTML as esc, finiteNumber, fitCompanionTraining, getPath, resolveEntries, setPath, sourceOptions, validateCharacter } from "./core.ts";
+import { escapeHTML as esc, finiteNumber, fitCompanionTraining, getPath, normalizeName, resolveEntries, setPath, sourceOptions, validateCharacter } from "./core.ts";
 import { buildPlan, executePlan, foundryRuntime, loadCatalog, reportJSON, type ImportRuntime } from "./importer.ts";
 import { readPdf } from "./pdf.ts";
 
@@ -143,7 +143,8 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
     const level = this.character.level;
     if (this.character.companion.enabled && Number.isInteger(level) && level! >= 1 && level! <= 10) this.character.companion.training = fitCompanionTraining(this.character.companion.training, level);
     for (const entry of this.character.entries.filter(e => e.kind === "subclass")) {
-      entry.isMulticlass = !!this.character.entries.find(e => e.kind === "class" && e.name === entry.className)?.isMulticlass;
+      const parent = this.character.entries.find(e => e.kind === "class" && normalizeName(e.name) === normalizeName(entry.className ?? ""));
+      if (parent) entry.isMulticlass = !!parent.isMulticlass;
     }
   }
 
