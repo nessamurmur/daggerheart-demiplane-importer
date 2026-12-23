@@ -143,7 +143,9 @@ export class ImportWizard extends foundry.applications.api.ApplicationV2 {
     const level = this.character.level;
     if (this.character.companion.enabled && Number.isInteger(level) && level! >= 1 && level! <= 10) this.character.companion.training = fitCompanionTraining(this.character.companion.training, level);
     for (const entry of this.character.entries.filter(e => e.kind === "subclass")) {
-      const parent = this.character.entries.find(e => e.kind === "class" && normalizeName(e.name) === normalizeName(entry.className ?? ""));
+      const classes = this.character.entries.filter(e => e.kind === "class");
+      const spelled = classes.filter(e => normalizeName(e.name) === normalizeName(entry.className ?? ""));
+      const parent = classes.find(e => e.name === entry.className) ?? (spelled.length === 1 ? spelled[0] : undefined);
       if (parent) entry.isMulticlass = !!parent.isMulticlass;
     }
   }

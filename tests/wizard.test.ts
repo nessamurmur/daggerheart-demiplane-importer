@@ -109,3 +109,49 @@ test("Renaming a multiclass keeps its subclass linked to that class", async () =
   assert.equal(linked.system.isMulticlass, true);
   assert.equal(linked.system.linkedClass, `Actor.${plan.actorData._id}.Item.${multiclass._id}`);
 });
+
+test("A main class renamed to a spelling variant of the multiclass keeps the multiclass subclass linked", async () => {
+  const c = character({
+    level: "5",
+    subclass_name_1: "Troubadour", subclass_class_1: "Fixture Class", subclass_foundation_1: "Yes",
+    subclass_name_2: "School of Lore", subclass_class_2: "Arch-Mage", subclass_foundation_2: "Yes"
+  });
+  const main = c.entries.find(e => e.kind === "class" && !e.isMulticlass)!;
+  const multiclassEntry = c.entries.find(e => e.name === "Arch-Mage")!;
+  const subclass = c.entries.find(e => e.name === "School of Lore")!;
+  assert.equal(subclass.isMulticlass, true);
+  multiclassEntry.domains = ["sage"];
+
+  const className = new TextInput();
+  className.dataset.bind = `entries.${c.entries.indexOf(main)}.name`;
+  className.value = "Arch Mage";
+  const parent = new SourceSelect();
+  parent.dataset.bind = `entries.${c.entries.indexOf(subclass)}.className`;
+  parent.value = "Arch-Mage";
+
+  const { runtime } = mockRuntime();
+  const wizard = new ImportWizard() as InstanceType<typeof ImportWizard> & { element: { querySelectorAll(selector: string): unknown[]; querySelector(): null } };
+  wizard.runtime = runtime;
+  wizard.character = c;
+  wizard.resolutions = resolveEntries(c, []);
+  wizard.stage = "edit";
+  wizard.tab = "content";
+  wizard.element = {
+    querySelectorAll: selector => selector === "[data-bind]" ? [className, parent] : [],
+    querySelector: () => null
+  };
+
+  wizard.capture();
+  assert.equal(main.name, "Arch Mage");
+  assert.equal(subclass.isMulticlass, true);
+
+  for (const resolution of wizard.resolutions) resolution.selected ??= null;
+  const plan = await buildPlan(c, wizard.resolutions, runtime);
+  const multiclass = plan.itemSources.find(s => s.name === "Arch-Mage")!;
+  const linked = plan.itemSources.find(s => s.name === "School of Lore")!;
+  assert.equal(linked.system.isMulticlass, true);
+  assert.equal(linked.system.linkedClass, `Actor.${plan.actorData._id}.Item.${multiclass._id}`);
+  const selections = Object.values<any>(plan.actorData.system.levelData.levelups).flatMap(r => r.selections).filter(s => s.type === "multiclass");
+  assert.equal(selections.length, 1);
+  assert.equal(selections[0].secondaryData.subclass, `Actor.${plan.actorData._id}.Item.${linked._id}`);
+});

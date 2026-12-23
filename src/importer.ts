@@ -161,7 +161,8 @@ export async function buildPlan(c: ParsedCharacter, resolutions: Resolution[], r
   const classes = sources.filter(s => s.type === "class");
   for (const sub of sources.filter(s => s.type === "subclass")) {
     const original: Entry = sub.flags[MODULE_ID].original;
-    const parent = classes.find(s => normalizeName(s.flags[MODULE_ID].original.name) === normalizeName(original.className ?? "")) ?? classes.find(s => !!s.system.isMulticlass === !!sub.system.isMulticlass);
+    const spelled = classes.filter(s => normalizeName(s.flags[MODULE_ID].original.name) === normalizeName(original.className ?? ""));
+    const parent = classes.find(s => s.flags[MODULE_ID].original.name === original.className) ?? (spelled.length === 1 ? spelled[0] : undefined) ?? classes.find(s => !!s.system.isMulticlass === !!sub.system.isMulticlass);
     if (!parent) { issues.push(error(`Choose the parent class for ${sub.name}.`)); continue; }
     const expectedUuid = parent._stats.compendiumSource || parent._stats.duplicateSource || `Actor.${actorId}.Item.${parent._id}`;
     // Two publishers may have equivalent classes with different UUIDs. The GM has chosen both explicitly.
