@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import fc from "fast-check";
-import { candidatesFor, normalizeName, resolveEntries } from "../src/core.ts";
+import { normalizeName, resolveEntries, sourceOptions } from "../src/core.ts";
 import type { Candidate, Entry, ItemKind, Resolution } from "../src/types.ts";
 import { check } from "./check.ts";
 import { candidate, characterFrom, entry } from "./fixtures.ts";
@@ -11,7 +11,7 @@ const IDENTITY = new Set<ItemKind>(["class", "subclass", "ancestry", "community"
 const NAMES = ["Alpha", "Beta", "Gamma", "O'Brien"] as const;
 const KINDS = ["class", "subclass", "ancestry", "community", "loot", "weapon", "feature", "domainCard"] as const;
 
-test("candidatesFor returns only exact name and kind matches, in pack then uuid order", async () => {
+test("sourceOptions puts exact name and kind matches first, in pack then uuid order", async () => {
   const row = fc.record({
     name: fc.constantFrom(...NAMES, "alpha", "ALPHA"),
     type: fc.constantFrom(...KINDS),
@@ -39,8 +39,17 @@ test("candidatesFor returns only exact name and kind matches, in pack then uuid 
         uuid: `c${index}`, name: item.name, type: item.type, pack: item.pack,
         system: { ...(item.domain ? { domain: item.domain } : {}), ...(item.trait ? { attack: { roll: { trait: item.trait } } } : {}), ...(item.linkedClass ? { linkedClass: item.linkedClass } : {}) },
       }));
-      const matches = candidatesFor(subject, candidates);
+      const options = sourceOptions(subject, candidates);
       const kinds = subject.inventoryText ? ["weapon", "armor", "loot", "consumable"] : [subject.kind];
+      const allowed = candidates.filter(item => kinds.includes(item.type));
+      assert.equal(options.length, allowed.length);
+      assert.deepEqual(
+        new Set(options.map(option => option.candidate.uuid)),
+        new Set(allowed.map(item => item.uuid)),
+      );
+      const matches = options.filter(option => option.match === "exact").map(option => option.candidate);
+      assert.ok(options.slice(0, matches.length).every(option => option.match === "exact"));
+      if (matches.length) assert.ok(options.every(option => option.match !== "suggested"));
       for (const match of matches) {
         assert.ok(candidates.includes(match));
         assert.equal(normalizeName(match.name), normalizeName(subject.name));
@@ -52,19 +61,28 @@ test("candidatesFor returns only exact name and kind matches, in pack then uuid 
         const sameName = candidates.filter(item => kinds.includes(item.type) && normalizeName(item.name) === normalizeName(subject.name));
         const agreeing = sameName.filter(item => !item.system?.domain || normalizeName(String(item.system.domain)) === normalizeName(subject.domain!));
         if (agreeing.length) for (const match of matches) assert.ok(!match.system?.domain || normalizeName(String(match.system.domain)) === normalizeName(subject.domain!));
-        else assert.deepEqual(matches, [...sameName].sort((a, b) => a.pack.localeCompare(b.pack) || a.uuid.localeCompare(b.uuid)));
+        else {
+          const traitFiltered = subject.kind === "weapon" && subject.trait
+            ? sameName.filter(item => !item.system?.attack?.roll?.trait || item.system.attack.roll.trait === subject.trait)
+            : [];
+          const expected = traitFiltered.length ? traitFiltered : sameName;
+          assert.deepEqual(matches, [...expected].sort((a, b) => a.pack.localeCompare(b.pack) || a.uuid.localeCompare(b.uuid)));
+        }
       }
     },
   ), 50);
 
   const rope = entry({ id: "1", kind: "loot", name: "O'Brien", inventoryText: true });
-  const matches = candidatesFor(rope, [
+  const ropeOptions = sourceOptions(rope, [
     candidate({ uuid: "weapon", name: "Obrien", type: "weapon" }),
     candidate({ uuid: "class", name: "O'Brien", type: "class" }),
     candidate({ uuid: "other", name: "Other", type: "loot" }),
   ]);
-  assert.deepEqual(matches.map(match => match.uuid), ["weapon"]);
-  assert.deepEqual(candidatesFor(entry({ id: "2", kind: "loot", name: "Alpha" }), [candidate({ uuid: "a", name: "alpha", type: "loot" })]).map(match => match.uuid), ["a"]);
+  assert.deepEqual(ropeOptions.map(option => [option.candidate.uuid, option.match]), [["weapon", "exact"], ["other", null]]);
+  assert.deepEqual(
+    sourceOptions(entry({ id: "2", kind: "loot", name: "Alpha" }), [candidate({ uuid: "a", name: "alpha", type: "loot" })]).map(option => [option.candidate.uuid, option.match]),
+    [["a", "exact"]],
+  );
 });
 
 test("resolveEntries waits on an identity item, keeps a single match, and preserves the GM's choice", async () => {
@@ -93,7 +111,13 @@ test("resolveEntries waits on an identity item, keeps a single match, and preser
           assert.deepEqual(resolution.candidates, []);
           return;
         }
-        assert.deepEqual(resolution.candidates, narrowed(item, candidates));
+        assert.deepEqual(resolution.candidates, expectedMatches(item, candidates));
+        if (item.kind !== "subclass" || !item.className) {
+          assert.deepEqual(
+            resolution.candidates,
+            sourceOptions(item, candidates).filter(option => option.match === "exact").map(option => option.candidate),
+          );
+        }
         if (resolution.candidates.length === 1) assert.equal(resolution.selected, resolution.candidates[0].uuid);
         else if (resolution.candidates.length > 1) assert.equal(resolution.selected, undefined);
         else if (IDENTITY.has(item.kind)) assert.equal(resolution.selected, undefined);
@@ -122,8 +146,10 @@ test("resolveEntries waits on an identity item, keeps a single match, and preser
   assert.equal(choice[0].selected, "old");
 });
 
-function narrowed(item: Entry, candidates: Candidate[]): Candidate[] {
-  const base = candidatesFor(item, candidates);
+function expectedMatches(item: Entry, candidates: Candidate[]): Candidate[] {
+  const base = candidates
+    .filter(option => option.type === item.kind && normalizeName(option.name) === normalizeName(item.name))
+    .sort((a, b) => a.pack.localeCompare(b.pack) || a.uuid.localeCompare(b.uuid));
   if (item.kind === "subclass" && item.className) {
     const classUuids = candidates.filter(option => option.type === "class" && normalizeName(option.name) === normalizeName(item.className!)).map(option => option.uuid);
     const linked = base.filter(option => classUuids.includes(String(option.system?.linkedClass ?? "")));

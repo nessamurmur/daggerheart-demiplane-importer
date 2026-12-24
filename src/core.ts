@@ -163,6 +163,7 @@ function editDistance(a: string, b: string): number {
   return previous[b.length];
 }
 
+/** @internal test through sourceOptions or resolveEntries instead */
 export function candidatesFor(entry: Entry, candidates: Candidate[]): Candidate[] {
   const kinds = kindsOf(entry);
   let matches = candidates.filter(c => kinds.includes(c.type) && normalizeName(c.name) === normalizeName(entry.name));
@@ -241,6 +242,7 @@ export function validateCharacter(c: ParsedCharacter): Issue[] {
   return issues;
 }
 
+/** @internal test through buildPlan instead */
 export function sourceFlags(entry: Entry, uuid: string | null): Record<string, unknown> {
   return { [MODULE_ID]: { originalType: entry.kind, sourceUuid: uuid, sourceFields: entry.fields, original: structuredClone(entry), incomplete: uuid === null } };
 }
