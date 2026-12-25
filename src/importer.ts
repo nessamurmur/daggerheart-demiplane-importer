@@ -12,6 +12,7 @@ export interface ImportRuntime {
   createActor(source: DocumentSource): Promise<any>;
   localize(key: string): string;
 }
+/** @internal test through buildPlan or executePlan instead */
 export const STAT_PATHS: Record<string, [string, string]> = {
   evasion: ["system.evasion", "Evasion"], armor: ["system.armorScore.max", "Armor score"],
   major: ["system.damageThresholds.major", "Major threshold"], severe: ["system.damageThresholds.severe", "Severe threshold"],
@@ -28,6 +29,7 @@ const clone = <T>(value: T): T => structuredClone(value);
 const error = (message: string): Issue => ({ code: "validation", message, blocking: true });
 const sourceOf = (document: any): DocumentSource => clone(document.toObject ? document.toObject() : document);
 
+/** @internal test through buildPlan instead */
 export function sanitizeSource(data: DocumentSource, id: string, uuid: string | null): DocumentSource {
   const source = clone(data);
   for (const key of ["folder", "ownership", "_key", "uuid", "pack", "sort"]) delete source[key];
