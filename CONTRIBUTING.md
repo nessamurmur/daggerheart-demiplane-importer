@@ -15,7 +15,7 @@ pnpm install
 pnpm verify
 ```
 
-`pnpm verify` runs `node --test verify/*.test.ts`. The same inputs run every time. A failure prints a seed and a path.
+`pnpm verify` runs `node --test verify/*.test.ts`. The same inputs run every time. A failing fast-check property prints a seed and a path. Plain example tests print a standard assertion failure.
 
 GitHub Actions runs that same command as the job named `formal-verification` in `.github/workflows/formal-verification.yml`. The job runs on every pull request into `main` and on every push to `main`. On a pull request the workflow title is "Formal verification"; the status check name is `formal-verification`.
 
@@ -25,7 +25,7 @@ What the check covers, the bounds, and how to update a check are in `.cursor/ski
 
 - **Required checks.** On the pull request head, the jobs `ci` and `formal-verification` are green. `ci` is the job in `.github/workflows/ci.yml`. It runs on every pull request and on every push to `main`, and it runs typecheck, tests, the package-readiness lint, and the build. `formal-verification` is the job in `.github/workflows/formal-verification.yml`. It runs `pnpm verify` on every pull request into `main` and on every push to `main`. Live Foundry end-to-end verification runs only on a release candidate. A release candidate is a pull request that bumps the version. Every critical issue that live run finds is fixed before merge.
 
-- **Required evidence.** The description says what was verified and how, following `docs/review/evidence-contract.md`. A release candidate also includes its end-to-end results, the `## Live evidence` block. A UI change includes screenshots, and those screenshots contain no sample PDFs, world JSON, rules text, or Foundry licence data. Character names may show in a live-run screenshot.
+- **Required evidence.** The description says what was verified and how, following `docs/review/evidence-contract.md`. A release candidate also includes its end-to-end results, the `## Live evidence` block, with its journey screenshots. A UI change outside a release candidate does not require live Foundry screenshots. Any screenshots attached to a pull request contain no sample PDFs, world JSON, rules text, or Foundry licence data. Character names may show in a live-run screenshot.
 
 - **Pull request and commit format.** Titles, descriptions, and commits carry no ticket ID. The squash commit message is the pull request title plus ` (#<PR>)`.
 

@@ -141,14 +141,23 @@ test("domain cards with no loadout mark are all proposed for the loadout", async
 
 test("normalizeName folds case and drops apostrophes", async () => {
   await check(fc.property(fc.string({ unit: "grapheme", maxLength: 24 }), value => {
-    assert.equal(normalizeName(normalizeName(value)), normalizeName(value));
-    assert.equal(normalizeName(value), normalizeName(value.toLowerCase()));
-    assert.equal(normalizeName(value), normalizeName(value.replace(/[’'`]/g, "")));
-    assert.doesNotMatch(normalizeName(value), /[A-Z’'`]/);
+    const folded = normalizeName(value);
+    assert.equal(normalizeName(folded), folded);
+    assert.equal(folded, normalizeName(value.toLowerCase()));
+    assert.equal(folded, normalizeName(value.replace(/[’'`]/g, "")));
+    assert.doesNotMatch(folded, /[A-Z’'`]/);
+    if (/[A-Za-z0-9]/.test(value)) assert.ok(folded.length > 0, `expected non-empty fold for ${JSON.stringify(value)}`);
   }), 40);
-  assert.equal(normalizeName("O'Brien"), normalizeName("OBrien"));
-  assert.equal(normalizeName("Agility"), normalizeName("agility"));
-  assert.equal(normalizeName("e\u0301"), normalizeName("\u00e9"));
+  await check(fc.property(fc.stringMatching(/^[A-Za-z0-9]+$/), word => {
+    assert.equal(normalizeName(word), word.toLowerCase());
+  }), 40);
+  assert.equal(normalizeName("O'Brien"), "obrien");
+  assert.equal(normalizeName("OBrien"), "obrien");
+  assert.equal(normalizeName("Agility"), "agility");
+  assert.equal(normalizeName("e\u0301"), "e");
+  assert.equal(normalizeName("\u00e9"), "e");
+  assert.equal(normalizeName("  Long—Sword!  "), "long sword");
+  assert.equal(normalizeName(""), "");
 });
 
 test("checked recognizes only the Demiplane on-values", async () => {
