@@ -641,6 +641,50 @@ test("with fewer domain cards than the levels give, the starting cards are never
   assert.deepEqual(recorded, ["4: Card 2"]);
 });
 
+/** Level-up card history for a level-4 sheet whose domain cards stay editable PDF items. */
+async function editableCardHistory(fields: Record<string, string>, mutate?: (c: ReturnType<typeof character>) => void) {
+  const c = character({ level: "4", "proficiency.1": "Yes", ...fields });
+  for (const entry of c.entries.filter(e => e.kind === "domainCard" && e.domain === "sage")) {
+    entry.level = 1; entry.recallCost = 0; entry.cardType = "ability";
+  }
+  mutate?.(c);
+  const { runtime } = mockRuntime();
+  const plan = await buildPlan(c, editableResolutions(c), runtime);
+  assert(!plan.issues.some(i => i.blocking), plan.issues.filter(i => i.blocking).map(i => i.message).join("; "));
+  const nameOf = (uuid: string) => plan.itemSources.find(s => `Actor.${plan.actorData._id}.Item.${s._id}` === uuid)?.name;
+  return {
+    cards: plan.itemSources.filter(s => s.type === "domainCard").map(s => s.name),
+    converted: plan.itemSources.filter(s => s.type === "feature" && s.flags[MODULE_ID].originalType === "domainCard").map(s => s.name),
+    achievements: Object.entries<any>(plan.actorData.system.levelData.levelups).flatMap(([level, r]) => r.achievements.domainCards.map((card: any) => `${level}: ${nameOf(card.itemUuid)}`)),
+    picks: selections(plan).filter(s => s.type === "domainCard").map(s => nameOf(s.itemUuid)),
+  };
+}
+const fiveSageCards = Object.fromEntries(Array.from({ length: 5 }, (_, i) => i).flatMap(i => [
+  [`domain_card_name.0.${i}`, `Card ${i}`], [`domain_card_domain.0.${i}`, "sage"], [`domain_card_archived.0.${i}`, "Yes"],
+  [`domain_card_recall.0.${i}`, "0"], [`domain_card_type.0.${i}`, "ability"],
+]));
+test("a domain card preserved as a feature is not counted as a level-up card", async () => {
+  const baseline = await editableCardHistory(fiveSageCards);
+  assert.deepEqual(baseline.picks, []);
+  const playtest = await editableCardHistory({
+    ...fiveSageCards,
+    "domain_card_name.0.5": "Playtest card", "domain_card_domain.0.5": "future", "domain_card_archived.0.5": "Yes",
+  });
+  assert.deepEqual(playtest.converted, ["Playtest card"]);
+  assert.deepEqual(playtest.cards, baseline.cards);
+  assert.deepEqual(playtest.achievements, baseline.achievements);
+  assert.deepEqual(playtest.picks, []);
+  const preserved = await editableCardHistory({
+    ...fiveSageCards,
+    "domain_card_name.0.5": "Card 5", "domain_card_domain.0.5": "sage", "domain_card_archived.0.5": "Yes",
+    "domain_card_recall.0.5": "0", "domain_card_type.0.5": "ability",
+  }, c => { c.entries.find(e => e.name === "Card 5")!.asFeature = true; });
+  assert.deepEqual(preserved.converted, ["Card 5"]);
+  assert.deepEqual(preserved.cards, baseline.cards);
+  assert.deepEqual(preserved.achievements, baseline.achievements);
+  assert.deepEqual(preserved.picks, []);
+});
+
 test("domain cards from active subclass features are neither level-up picks nor level cards", async () => {
   for (const [level, fields, cards, extraCards, subclassCards] of [
     ["2", {}, [1, 1, 1, 1], [], "Card 3 (Prepared)"],
