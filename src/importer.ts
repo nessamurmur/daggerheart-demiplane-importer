@@ -304,7 +304,7 @@ function levelupEvidence(c: ParsedCharacter, items: DocumentSource[], baseline: 
     experiences: c.experiences.map((e, i) => ({ id: `exp${i}`, name: e.name, value: e.value ?? 0 })),
     stats,
     proficiency: c.stats.proficiency,
-    domainCards: items.filter(s => s.flags?.[MODULE_ID]?.originalType === "domainCard").map(s => ({ name: s.name, uuid: uuid(s), itemUuid: itemUuid(s), level: s.system.level ?? s.flags[MODULE_ID].original.level ?? null })),
+    domainCards: items.filter(s => s.type === "domainCard").map(s => ({ name: s.name, uuid: uuid(s), itemUuid: itemUuid(s), level: s.system.level ?? s.flags[MODULE_ID].original.level ?? null })),
     cardFeatures: [
       ...items.filter(f => {
         const granter = items.find(s => s.type === "subclass" && s._id === f.system.granter?.id), state = FEATURE_STATES.indexOf(f.system.granter?.identifier);
