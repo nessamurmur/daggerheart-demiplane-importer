@@ -659,11 +659,13 @@ async function editableCardHistory(fields: Record<string, string>, mutate?: (c: 
     picks: selections(plan).filter(s => s.type === "domainCard").map(s => nameOf(s.itemUuid)),
   };
 }
-const fiveSageCards = Object.fromEntries(Array.from({ length: 5 }, (_, i) => i).flatMap(i => [
-  [`domain_card_name.0.${i}`, `Card ${i}`], [`domain_card_domain.0.${i}`, "sage"], [`domain_card_archived.0.${i}`, "Yes"],
-  [`domain_card_recall.0.${i}`, "0"], [`domain_card_type.0.${i}`, "ability"],
-]));
-test("a domain card preserved as a feature is not counted as a level-up card", async () => {
+const sageCardFields = (count: number, offset = 0) => Object.fromEntries(Array.from({ length: count }, (_, i) => [
+  [`domain_card_name.0.${i + offset}`, `Card ${i}`], [`domain_card_domain.0.${i + offset}`, "sage"], [`domain_card_archived.0.${i + offset}`, "Yes"],
+  [`domain_card_recall.0.${i + offset}`, "0"], [`domain_card_type.0.${i + offset}`, "ability"],
+]).flat());
+const fiveSageCards = sageCardFields(5);
+
+test("a domain card from an unregistered domain is not counted as a level-up card", async () => {
   const baseline = await editableCardHistory(fiveSageCards);
   assert.deepEqual(baseline.picks, []);
   const playtest = await editableCardHistory({
@@ -674,6 +676,11 @@ test("a domain card preserved as a feature is not counted as a level-up card", a
   assert.deepEqual(playtest.cards, baseline.cards);
   assert.deepEqual(playtest.achievements, baseline.achievements);
   assert.deepEqual(playtest.picks, []);
+});
+
+test("a domain card preserved as a descriptive feature is not counted as a level-up card", async () => {
+  const baseline = await editableCardHistory(fiveSageCards);
+  assert.deepEqual(baseline.picks, []);
   const preserved = await editableCardHistory({
     ...fiveSageCards,
     "domain_card_name.0.5": "Card 5", "domain_card_domain.0.5": "sage", "domain_card_archived.0.5": "Yes",
@@ -683,6 +690,29 @@ test("a domain card preserved as a feature is not counted as a level-up card", a
   assert.deepEqual(preserved.cards, baseline.cards);
   assert.deepEqual(preserved.achievements, baseline.achievements);
   assert.deepEqual(preserved.picks, []);
+});
+
+test("a higher-level converted domain card before real cards does not displace their level-up history", async () => {
+  const cardLevels = [1, 1, 2, 3, 4];
+  const setLevels = (c: ReturnType<typeof character>) => {
+    cardLevels.forEach((level, i) => { c.entries.find(e => e.name === `Card ${i}`)!.level = level; });
+  };
+  const baseline = await editableCardHistory(fiveSageCards, setLevels);
+  assert.deepEqual(baseline.achievements, ["2: Card 2", "3: Card 3", "4: Card 4"]);
+  assert.deepEqual(baseline.picks, []);
+  const leading = await editableCardHistory({
+    "domain_card_name.0.0": "Preserved card", "domain_card_domain.0.0": "sage", "domain_card_archived.0.0": "Yes",
+    "domain_card_recall.0.0": "0", "domain_card_type.0.0": "ability",
+    ...sageCardFields(5, 1),
+  }, c => {
+    setLevels(c);
+    const converted = c.entries.find(e => e.name === "Preserved card")!;
+    converted.level = 4; converted.asFeature = true;
+  });
+  assert.deepEqual(leading.converted, ["Preserved card"]);
+  assert.deepEqual(leading.cards, baseline.cards);
+  assert.deepEqual(leading.achievements, baseline.achievements);
+  assert.deepEqual(leading.picks, []);
 });
 
 test("domain cards from active subclass features are neither level-up picks nor level cards", async () => {
